@@ -1,0 +1,68 @@
+html{background:#f6f8f5;-webkit-text-size-adjust:100%}
+body{min-height:100dvh}
+body,aside{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+aside{padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+main{margin-right:env(safe-area-inset-right,0px)}
+#toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+button,a,summary,select{touch-action:manipulation}
+.installHelp{background:#e8f3ec;border-radius:14px;padding:16px;font-size:15px;color:#245846}
+.installHelp ol{margin:8px 0 0;padding-left:22px}.installHelp li{margin:7px 0}
+@media(max-width:900px){
+  main{margin-left:env(safe-area-inset-left,0px)}
+  input,textarea,select{font-size:16px}
+  button{min-height:40px}
+  .day{min-width:0}
+  .transfer{flex-wrap:wrap}
+  aside{padding-left:calc(11px + env(safe-area-inset-left,0px))}
+  dialog{padding:18px;max-height:85dvh}
+  #app{padding-bottom:16px}
+}
+@media(display-mode:standalone){.installLink{display:none}}
+body.locked>aside,body.locked>main,#gate[hidden]{display:none}
+.locked{display:grid;place-items:center;background:#f2f6f2}
+#gate{width:min(930px,94vw);margin:22px auto}
+.gatewrap{display:grid;grid-template-columns:1.02fr 1fr;overflow:hidden;border:1px solid #dae6de;border-radius:26px;background:white;box-shadow:0 20px 65px #2844350b}
+.botany{background:radial-gradient(ellipse at 68% 80%,#417f62,transparent 58%),linear-gradient(130deg,#0c4637,#206050);position:relative;isolation:isolate;min-height:470px;padding:43px 38px;color:white;overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.botany .gate-art{width:54px;height:54px;filter:drop-shadow(0 8px 14px #061f1740);margin-bottom:17px}
+.botany h1{font:600 42px Georgia,"Songti SC",serif;letter-spacing:5px;margin-top:12px}
+.botany span{color:#daeec9;font:600 12px sans-serif;letter-spacing:2px}
+.botany p{margin-top:9px;color:#ebf6ed;font-size:16px}
+.gate-orbit{position:absolute;z-index:-1;width:360px;height:360px;right:-132px;bottom:-160px;border-radius:50%;border:1px solid #c2e2bd4d;box-shadow:0 0 0 36px #c2e2bd12,0 0 0 72px #c2e2bd0a}
+.gate-orbit:before,.gate-orbit:after{content:"";position:absolute;border-radius:50% 0 50% 50%;background:linear-gradient(135deg,#c1dca866,#4e947644);width:126px;height:72px;transform:rotate(-33deg);left:-126px;top:-53px;box-shadow:52px 46px 0 -15px #b8d6a133}
+.gate-points{list-style:none;padding:0;margin:31px 0 0;display:grid;gap:10px;position:relative;z-index:1}
+.gate-points li{display:flex;align-items:center;gap:9px;color:#dcefe4;font-size:13px}
+.gate-points li:before{content:"";width:6px;height:6px;border-radius:50%;background:#c8dc8c;box-shadow:0 0 0 4px #c8dc8c1a}
+#unlockForm{padding:39px 34px;align-self:center}
+#unlockForm h2{font-size:23px;margin-bottom:8px}
+#unlockForm p{font-size:14px;margin-bottom:22px}
+#unlockForm label{font-size:14px;display:flex;align-items:center;gap:5px}
+.gate-kicker{display:block;color:var(--green);font-size:12px;font-weight:700;letter-spacing:1.4px;margin-bottom:8px}
+#unlockForm .entry{position:relative;margin:6px 0 13px}
+#access{font:16px/1.7 ui-monospace,Menlo,Consolas,monospace;width:100%;padding-right:59px;letter-spacing:0}
+#showCode{position:absolute;right:3px;top:5px;color:var(--green);font-size:14px;padding:7px 10px}
+#remember{width:16px;height:16px;accent-color:var(--green);margin-left:0}
+#goStudy{margin-top:18px;width:100%}
+#unlockMsg{font-size:14px;color:#a43f27;margin-top:7px;min-height:0}
+#unlockForm .access-help{font-size:12px;line-height:1.65;margin:13px 0 0;color:#71827d}
+.browser-note{font-size:12px!important;color:#9c552f!important;margin:8px 0 0!important}
+#gate .gate-install{background:transparent;width:min(100%,640px);margin:0 auto;padding:19px 6px 0;text-align:center}
+#gate .gate-install p{font-size:14px;margin-top:4px}
+#gate .gate-install ol{text-align:left;margin:10px auto 0;max-width:540px}
+@media(max-width:720px){
+  #gate{width:min(440px,92vw);margin:14px auto}
+  .gatewrap{grid-template-columns:1fr;border-radius:19px}
+  .botany{min-height:170px;padding:25px 21px}
+  .botany .gate-art{width:39px;height:39px;margin-bottom:8px}
+  .botany h1{font-size:29px;margin-top:5px}
+  .botany p{font-size:13px}
+  .botany span{font-size:10px}
+  .gate-points{display:none}
+  .gate-orbit{right:-170px;bottom:-220px}
+  #unlockForm{padding:23px 20px}
+  #unlockForm h2{font-size:20px}
+  #unlockForm p{margin-bottom:17px}
+  #access{font-size:16px}
+  #gate .gate-install{padding:15px 8px 0;text-align:left}
+  #gate .gate-install ol{padding-left:20px;font-size:13px}
+  #showCode{top:3px}
+}

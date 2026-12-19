@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#17664e">
+  <meta name="application-name" content="杏林词记">
+  <meta name="description" content="杏林词记：可离线使用的医学英语背诵、点读与默写工作台。">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="杏林词记">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <title>杏林词记 · 医学英语背诵工作台</title>
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./mobile.css">
+  <link rel="stylesheet" href="./enhancements.css">
+</head>
+<body class="locked">
+  <section id="gate" aria-labelledby="gateTitle">
+    <div class="gatewrap">
+      <div class="botany">
+        <div class="gate-orbit" aria-hidden="true"></div>
+        <svg class="gate-art" viewBox="0 0 40 40" aria-hidden="true">
+          <rect width="40" height="40" rx="12" fill="#fffceb"/>
+          <path fill="#17664e" d="M8 15q11 1 11 15Q7 28 8 15M21 30q0-18 12-19Q33 26 21 30"/>
+          <path stroke="#d9e9a2" stroke-width="2.6" d="M16 7v10m-5-5h10"/>
+        </svg>
+        <span>MEDICAL ENGLISH</span>
+        <h1 id="gateTitle">杏林词记</h1>
+        <p>医学英语背诵工作台</p>
+        <ul class="gate-points" aria-label="主要功能">
+          <li>离线背诵与点读</li>
+          <li>本机保存学习进度</li>
+          <li>添加到 iPhone 主屏幕</li>
+        </ul>
+      </div>
+      <form id="unlockForm" novalidate>
+        <span class="gate-kicker">专属学习空间</span>
+        <h2>解锁学习进度</h2>
+        <p>输入原「杏林词记」的专属访问码，继续上次的学习。</p>
+        <label for="access">专属访问码</label>
+        <div class="entry">
+          <input id="access" type="password" placeholder="输入 20 位访问码" autocomplete="current-password" autocapitalize="characters" maxlength="56" autocorrect="off" spellcheck="false" required aria-describedby="unlockMsg accessHelp">
+          <button type="button" id="showCode" aria-label="显示访问码">显示</button>
+        </div>
+        <label class="remember-row"><input type="checkbox" id="remember" checked> 在这台设备上记住我</label>
+        <button id="goStudy" class="btn" type="submit">打开工作台</button>
+        <div id="unlockMsg" role="alert" aria-live="polite"></div>
+        <p class="access-help" id="accessHelp">共 20 位，可带连字符粘贴。访问码只用于解密资料，不会写入网页源码。</p>
+        <noscript><p class="browser-note">请开启 JavaScript 后使用。</p></noscript>
+        <p class="browser-note" id="browserNote"></p>
+      </form>
+    </div>
+    <div class="installHelp gate-install">
+      <b>把「杏林词记」放到 iPhone 桌面</b>
+      <ol>
+        <li>请用系统 <b>Safari</b> 打开本页，不要在微信里直接操作。</li>
+        <li>轻点底部「共享」按钮，再选「添加到主屏幕」。</li>
+        <li>打开「作为网页 App 打开」并轻点「添加」。</li>
+        <li>以后从桌面图标进入；首次需再输入一次访问码，之后可离线打开。</li>
+      </ol>
+    </div>
+  </section>
+
+  <aside id="side" aria-label="主导航"></aside>
+  <div id="shade" role="presentation" aria-hidden="true"></div>
+  <main><div id="app" aria-live="polite"></div></main>
+  <dialog id="dlg" aria-modal="true"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div class="offline-banner" role="status">当前离线 · 学习记录已保存在本机</div>
+  <input type="file" id="importer" accept=".json,application/json" hidden>
+  <script src="./qrcode.js"></script>
+  <script src="./unlock.js"></script>
+</body>
+</html>
