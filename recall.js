@@ -62,8 +62,8 @@ function wordCards(x){
  const note=st.wordNotes[k],pref=st.votes[k]
  const root=hook[2]?`<a class="small green" href="https://medlineplus.gov/appendixa.html" target="_blank" rel="noreferrer">医学词素 · ${hook[2]} ↗</a>`:''
  return `<details class="wc" ${z?.fold?'':'open'}><summary>${esc(w)} <span>${esc(meaning[k])}</span> ${z?.fold?tag('间隔答对'):''}</summary>
- <div class="wcrow">${soundButton(w,esc('/'+IPA[k]+'/'),'single',1,'单词发音')}${B('单练',`drill('${w}',${x.id})`,'plain small')}</div>
- <p>${esc(note||(pref==='skip'?(material.parts[w]||[w]).join(' · '):hook[0]))}</p><details class="more"><summary>${hook[2]?'词素与拼写':'联想与拼写'} · 展开</summary>${note?esc(hook[0])+'<br>':''}${esc(hook[1])} ${root}</details>
+ <div class="wcrow">${soundButton(w,'<span lang="en" class="ipa">'+esc('/'+(transcribe(w)||transcribe(k))+'/')+'</span>','single',1,'单词发音')}${B('单练',`drill('${w}',${x.id})`,'plain small')}</div>
+ <p>${esc(note||(pref==='skip'?(material.parts[w]||[w]).join(' · '):readableIPA(hook[0])))}</p><details class="more"><summary>${hook[2]?'词素与拼写':'联想与拼写'} · 展开</summary>${note?esc(readableIPA(hook[0]))+'<br>':''}${esc(readableIPA(hook[1]))} ${root}</details>
  <div class="tools">${B(note?'编辑联想':'我的联想',`ownWord('${k}')`,'plain small')}${B(pref==='use'?'✓ 有用':'有用',`voteWord('${k}','use',this)`,'small')}${B(pref==='skip'?'✓ 换成拼写':'换成拼写',`voteWord('${k}','skip',this)`,'small')}</div></details>`
  }).join('')}</div>`
 }
@@ -92,7 +92,7 @@ function minimal(text,level){
    if(edits.length&&edits.length<=3)return esc('注意上次写错的部分 · '+fragment(w,edits[0]).s)
   }
   if(!hint||st.votes[k]==='skip')return level===2?w[0]+'…'+w.slice(-1):esc((material.parts[w]||[w]).join(' · '))
-  return esc(level===2?st.wordNotes[k]||hint[0]:hint[1])
+  return esc(level===2?st.wordNotes[k]||readableIPA(hint[0]):readableIPA(hint[1]))
  }).join('<br>')
 }
 function takeHint(){

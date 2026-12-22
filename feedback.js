@@ -129,7 +129,7 @@ function oneError(t,o,compact){
  const diff=`<div class="pairdiff" lang="en"><span>${typedMark(got,shown,true)||'—'}</span> → <b>${typedMark(w,shown,false)||'去掉'}</b></div>`
  const hist=key&&proofStats().info[key]
  const previous=hist?.open&&hist.got===got&&hist.bad>0&&!compact&&view==="run"&&run()?.phase!=="report"
- return `<article class="fixitem"><div class="spread wrap"><b class="red small">${type}${previous?' · 之前也错在这里':''}</b><small>${esc(meaning[key]||'')}</small></div>${diff}<div class="fixtip">${tips.map(esc).join(' ')}</div>
+ return `<article class="fixitem"><div class="spread wrap"><b class="red small">${type}${previous?' · 之前也错在这里':''}</b><small>${esc(meaning[key]||'')}</small></div>${diff}<div class="fixtip">${tips.map(v=>esc(readableIPA(v))).join(' ')}</div>
 
  <div class="tools">${w?soundButton(w,'听这个词','','1','单词发音'):''}${key&&!compact&&/^[a-z0-9-]+$/.test(w)?B('单练这个词',`drill('${w}',${o.id})`,'plain small'):''}</div></article>`
 }

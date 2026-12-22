@@ -729,6 +729,14 @@ function report(h) {
     .join("")}</div></div>`;
 }
 
+// Explicit r is a display convention. Sound recordings and the source transcriptions stay separate.
+function readableIPA(s){
+ return st.prefs?.phonetics==="hook"?s:s.replaceAll("ɚ","ər").replaceAll("ɝ","ɜr")
+}
+function transcribe(w){
+ const raw=w==="worldwide"?"ˈwɝldwaɪd":Object.hasOwn(IPA,w)?IPA[w]:""
+ return readableIPA(raw)
+}
 const IPA = material.IPA,
   meaning = material.meaning,
   clips = material.clips;
@@ -847,7 +855,7 @@ function pronunciation(x, txt = a(x), compact = false) {
   let each = parts
     .map((w) => {
       let k = w.toLowerCase(),
-        ip = Object.hasOwn(IPA, k) ? IPA[k] : "",
+        ip = transcribe(k),
         cn = Object.hasOwn(meaning, k) ? meaning[k] : "";
       return soundButton(
         k,
@@ -859,7 +867,7 @@ function pronunciation(x, txt = a(x), compact = false) {
     })
     .join("");
   let buttons = `<div class="tools listen">${soundButton(txt, multi ? "听整句" : "听词组", "normal", 1, "正常朗读")}${soundButton(txt, "慢速", "slow", 0.75, "慢速朗读")}<span class="accent">美式英语</span></div>`;
-  if(!multi&&!compact&&!st.edit[x.id])return `<div class="voice">${buttons}<div class="tools">${parts.filter(w=>!material.hooks[w.toLowerCase()]).map(w=>soundButton(w,esc(w+' · '+(meaning[w.toLowerCase()]||'')+' /'+(IPA[w.toLowerCase()]||'')+'/'),'single')).join('')}</div></div>`
+  if(!multi&&!compact&&!st.edit[x.id])return `<div class="voice">${buttons}<div class="tools">${parts.filter(w=>!material.hooks[w.toLowerCase()]).map(w=>soundButton(w,esc(w+' · '+(meaning[w.toLowerCase()]||'')+' /'+transcribe(w.toLowerCase())+'/'),'single')).join('')}</div></div>`
   return `<div class="voice">${buttons}${multi || compact ? '<details class="perword"><summary>逐词音标与点读</summary>' : ""}<div class="segments">${each}</div>${multi || compact ? "</details>" : ""}</div>`;
 }
 function memo(x) {
@@ -1229,7 +1237,7 @@ function stats() {
 function settings() {
   const field = (label, k, choices) =>
     `<label class="spread wrap"><span>${label}</span><select onchange="st.${k}=+this.value;save()">${opts(choices, Number(st[k]))}</select></label>`;
-  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>词组回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
+  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>美式音标</span><select id="phonetics" onchange="st.prefs.phonetics=this.value;draw(false)">${opts([["explicit","展开 r · ər / ɜr"],["hook","带钩写法 · ɚ / ɝ"]],st.prefs.phonetics||"explicit")}</select></label><p class="small phon-sample" lang="en">pressure /${transcribe("pressure")}/　 surgery /${transcribe("surgery")}/</p><label class="spread wrap"><span>词组回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
 ${field(
   "每组词汇数量",
   "group",
@@ -1253,7 +1261,7 @@ ${field("整句判分", "flex", [
 ])}
 <p class="small">分组和上限用于新任务，长句每组 3 条。翻译练习接受题库已关联的译本，其他表达请自行对照。模拟考试始终按指定版本判分。</p>
 </section><section class="card stack"><div class="syncrow"><h2>安装与进度保存</h2>${badge()}</div><p>最近保存　<span id="cloudtime">${when(changed)}</span></p><p>先在两台旧设备各自备份。每台只取最终一份，合并后保留旧档。分组、学习日和未完成练习留在本机。</p><div class="tools">${B("个人同步与旧档","syncInfo()","btn")}${B("导出备份","backup()","outline")}${B("合并备份","$('importer').click()","outline")}</div></section>
-<div class="card stack"><h2>发音与记忆</h2><p>揭晓答案后，点单词听美式读音，也可点「听词组」「听整句」或「慢速」。原题内置离线合成语音。自定义内容可能调用浏览器语音，未收录的单词不显示音标。</p><p>音标来自 CMUdict 转写和人工补充，ˈ 标主重音，ˌ 标次重音。单词独读和句中连读会有差别，多音词请结合句子理解。谐音只用来联想词义，发音请以音标和词典为准。</p><details><summary>音标资料与许可</summary><p>部分词音参考 Cambridge Dictionary 的 <a href="https://dictionary.cambridge.org/pronunciation/english/bilirubin" target="_blank" rel="noopener">bilirubin</a>、<a href="https://dictionary.cambridge.org/pronunciation/english/pathophysiology" target="_blank" rel="noopener">pathophysiology</a> 和 <a href="https://dictionary.cambridge.org/pronunciation/english/tuberculin" target="_blank" rel="noopener">tuberculin</a> 条目。</p><small style="white-space:pre-wrap">CMU Pronouncing Dictionary
+<div class="card stack"><h2>发音与记忆</h2><p>揭晓答案后，点单词听美式读音，也可点「听词组」「听整句」或「慢速」。原题内置离线合成语音。自定义内容可能调用浏览器语音，未收录的单词不显示音标。</p><p>音标来自 CMUdict 转写和人工补充，ˈ 标主重音，ˌ 标次重音，ː 表示长音。美式音标 ɚ、ɝ 右上角的小钩表示卷舌音色。默认把小钩展开为 r，显示成 ər、ɜr。切换写法不会改变朗读。单词独读和句中连读会有差别，多音词请结合句子理解。谐音只用来联想词义，发音请以音标和词典为准。</p><details><summary>音标资料与许可</summary><p>部分词音参考 Cambridge Dictionary 的 <a href="https://dictionary.cambridge.org/us/pronunciation/english/surgery" target="_blank" rel="noopener">surgery</a>、<a href="https://dictionary.cambridge.org/us/pronunciation/english/worldwide" target="_blank" rel="noopener">worldwide</a>、 <a href="https://dictionary.cambridge.org/pronunciation/english/bilirubin" target="_blank" rel="noopener">bilirubin</a>、<a href="https://dictionary.cambridge.org/pronunciation/english/pathophysiology" target="_blank" rel="noopener">pathophysiology</a> 和 <a href="https://dictionary.cambridge.org/pronunciation/english/tuberculin" target="_blank" rel="noopener">tuberculin</a> 条目。</p><small style="white-space:pre-wrap">CMU Pronouncing Dictionary
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
