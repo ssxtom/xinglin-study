@@ -1,5 +1,5 @@
 /* Bump CACHE_VERSION whenever any shipped file changes. */
-const CACHE_VERSION = "pages-v1.0.0";
+const CACHE_VERSION = "pages-v2.0.3";
 const CACHE_PREFIX = "xl-pages-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const BASE = new URL("./", self.location.href);
@@ -14,13 +14,13 @@ const SHELL_FILES = [
   "qrcode.js",
   "unlock.js",
   "desk.js",
-  "sync.js",
+  "sync.js","journal.js","recall.js","cloud.js","recall.css",
   "app.webmanifest",
   "favicon.svg",
   "apple-touch-icon.png",
   "icon-192.png",
   "icon-512.png",
-  "library-v1.bin",
+  "library-v2.bin",
 ];
 const SHELL_URLS = SHELL_FILES.map((file) => new URL(file, BASE).href);
 const SHELL_SET = new Set(SHELL_URLS);
@@ -31,14 +31,18 @@ self.addEventListener("install", (event) => {
       const cache = await caches.open(CACHE_NAME);
       await Promise.all(
         SHELL_URLS.map(async (url) => {
-          const response = await fetch(new Request(url, { cache: "reload" }));
+          let response;
+          for(let i=0;i<3;i++){
+            try{response=await fetch(new Request(url,{cache:"reload"}));if(response.ok)break}catch(err){if(i===2)throw err}
+            await new Promise(r=>setTimeout(r,500*(i+1)))
+          }
           if (!response.ok) {
             throw new Error("Precache failed: " + url + " (" + response.status + ")");
           }
           await cache.put(url, response.clone());
         }),
       );
-      await self.skipWaiting();
+
     })(),
   );
 });

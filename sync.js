@@ -1,10 +1,3 @@
-/*
- * Local-only progress storage for the GitHub Pages edition.
- *
- * GitHub Pages cannot host the original account/sync API. This edition keeps
- * one validated progress state in localStorage and uses JSON export/import to
- * move progress between devices.
- */
 let rev = 0,
   changed = 0,
   ready = false,
@@ -18,7 +11,7 @@ let rev = 0,
 const encode = JSON.stringify,
   copy = (object) => JSON.parse(encode(object)),
   same = (left, right) => encode(left) === encode(right),
-  MAX_STATE_BYTES = 1650000,
+  MAX_STATE_BYTES = 12500000,
   storageKey = key + ".pages.v1",
   maps = ["rec", "runs", "star", "memos", "edit", "done"];
 
@@ -76,13 +69,14 @@ function refreshStatus() {
     statusCloud(storageFailureText || "本机保存失败 · 请立即备份", "warn");
   } else if (offline) {
     statusCloud("离线 · 已保存本机", "warn");
-  } else {
+  } else if(cloudCode){ statusCloud(cloudState||"准备同步",cloudState.includes("待同步")?"warn":"synced") } else {
     statusCloud(changed ? "已保存在本机" : "本机进度", "synced");
   }
 }
 
 function save() {
   if (!ready) return;
+  watchEdits();
   if (savedState !== null && same(st, savedState)) {
     refreshStatus();
     return;
@@ -93,6 +87,7 @@ function save() {
       storageKey,
       encode({ version: 1, state: st, changed: stamp }),
     );
+    if(!savedState||!same(savedState.book2,st.book2)){if(cloudCode&&!cloudBusy&&navigator.onLine)cloudState="等待同步";planSync()}
     savedState = copy(st);
     changed = stamp;
     storageFailed = false;
@@ -117,7 +112,7 @@ function validate(value) {
         Number.isInteger(index) && index >= 0 && index < D.length,
     );
   if (
-    !dict(value) ||
+    !dict(value) || (value.book2 && !safeBook(value.book2)) ||
     value.v !== 1 ||
     !Number.isInteger(value.day) ||
     value.day < 0 ||
@@ -153,17 +148,17 @@ function validate(value) {
   ) {
     return false;
   }
-  function inspect(item, key) {
+  function inspect(item, key, note=false) {
     if (["__proto__", "constructor", "prototype"].includes(key)) throw Error();
     if (
-      typeof item === "string" &&
-      /[<>]/.test(item) &&
+      !note && typeof item === "string" &&
+      /[<>]/.test(item) && !["got","val","w"].includes(key) &&
       !["input", "draft", "goal", "a", "g"].includes(key)
     ) {
       throw Error();
     }
     if (item && typeof item === "object") {
-      for (const [childKey, child] of Object.entries(item)) inspect(child, childKey);
+      for (const [childKey, child] of Object.entries(item)) inspect(child, childKey,["wordNotes","memos"].includes(key));
     }
   }
   inspect(value, "");
@@ -211,26 +206,6 @@ function renderQr(url) {
   }
 }
 
-function syncInfo() {
-  const url = appURL();
-  const standalone =
-    window.matchMedia("(display-mode: standalone)").matches ||
-    navigator.standalone === true;
-  modal(
-    "安装与进度备份",
-    `<div class="stack">
-      <div class="strip spread"><span>${esc(statusText)}</span><span>${when(changed)}</span></div>
-      <div class="sync-card-note"><span>${ic("cloud", 20)}</span><div><b>进度只保存在这台设备。</b><br>GitHub Pages 静态版不会自动同步到手机或电脑。换设备前先导出 JSON 备份，再在另一台设备导入。</div></div>
-      <div class="qr-shell"><div id="qrBox"></div><div class="qr-url">${esc(url)}</div><small>用另一台设备扫描二维码，或复制网址到 Safari 打开。</small></div>
-      <div class="tools" style="justify-content:center">${B("复制网址", "copyURL()", "outline")}${B("导出进度", "backup()", "btn")}</div>
-      <div class="install-card"><b>${standalone ? "已从主屏幕作为 App 运行" : "添加到 iPhone 主屏幕"}</b><ol><li>在 Safari 打开上面的网址，轻点「共享」。</li><li>选择「添加到主屏幕」，开启「作为网页 App 打开」，再点「添加」。</li><li>以后从「杏林词记」桌面图标打开，首次再输入一次访问码；联网打开并解锁过一次后，资料与语音会缓存到本机。</li></ol></div>
-      <p class="small">从旧版迁移：先在旧版的设置中导出 JSON 备份，再回到这里选择「导入进度备份」。导入会替换这台设备当前的进度，无法自动合并；操作前建议先导出当前备份。</p>
-      <div class="tools">${B("导入进度备份", "$('dlg').close();$('importer').click()", "outline")}${B("锁定此设备", "lockHere()", "plain")}</div>
-    </div>`,
-  );
-  renderQr(url);
-}
-
 function copyURL() {
   const url = appURL();
   const fallback = () => prompt("复制网址", url);
@@ -247,51 +222,27 @@ function copyURL() {
   }
 }
 
-function installBackup(nextState) {
-  if (!ready) return toast("本机进度尚在读取，请稍后再导入。");
-  let valid = false;
-  try {
-    valid = validate(nextState);
-  } catch {}
-  if (!valid) return toast("无法识别此备份。");
-  if (same(st, nextState)) return toast("当前进度与这份备份相同。");
-  if (
-    !confirm(
-      `导入会替换这台设备当前的学习进度，无法自动合并或撤销。\n\n当前进度：${summaryText(st)}\n备份进度：${summaryText(nextState)}\n\n建议先导出当前备份并保存到“文件”。确认导入？`,
-    )
-  ) {
-    return;
-  }
-  st = copy(nextState);
-  savedState = null;
-  go("home");
-  if (storageFailed) {
-    toast("备份已载入，但未能写入本机；请勿刷新，并立即导出。");
-  } else {
-    toast("备份已导入，已替换本机进度。");
-  }
-}
-
 findNode("importer").onchange = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   event.target.value = "";
   try {
     if (file.size > MAX_STATE_BYTES) throw Error();
-    installBackup(JSON.parse(await file.text()));
+    await mergeBackup(JSON.parse(await file.text()));
   } catch {
     toast("请使用杏林词记导出的有效 JSON 备份。");
   }
 };
 
 function resetAll() {
+  if(cloudCode)return toast("请先导出备份并断开同步");
   if (!ready) return;
   if (
     confirm(
       "将清空这台设备当前的学习进度，含收藏、联想和练习记录。其他设备上的进度不受影响，也不会自动同步。请先导出备份。确认清空？",
     )
   ) {
-    st = defaults();
+    st = defaults(); rebuild(blankBook());
     savedState = null;
     go("home");
     if (storageFailed) {
@@ -368,7 +319,7 @@ function discardCorrupt() {
   connect();
 }
 
-function connect() {
+async function connect() {
   findNode("app").innerHTML =
     '<div class="card empty"><h2>杏林词记</h2><p>正在读取本机进度…</p></div>';
 
@@ -392,10 +343,15 @@ function connect() {
     savedState = null;
     changed = 0;
   }
+  const book=st.book2||(emptyProgress()?blankBook():await archive(st))
+  if(!safeBook(book)){corruptRecord=JSON.stringify(st);showCorruptRecord();return}
+  rebuild(book)
   ready = true;
   if (savedState === null) save();
   else refreshStatus();
-  draw();
+  draw()
+  if(pendingPair)syncInfo()
+  planSync(100)
 }
 
 window.addEventListener("online", refreshStatus);
@@ -424,8 +380,6 @@ function lockHere() {
       "锁定后，这台设备下次打开需要重新输入访问码。本机学习进度会保留，不会被删除。",
     )
   ) {
-    forgetDevice();
+    localStorage.removeItem(linkKey); forgetDevice();
   }
 }
-
-connect();

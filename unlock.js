@@ -1,4 +1,6 @@
 /* Unlocks the encrypted local library and starts the local study application. */
+let pendingPair=location.hash.match(/^#pair=([A-Z0-9]{32})$/)?.[1]||''
+if(pendingPair)history.replaceState(null,'',location.pathname)
 let material, deviceKey, voiceData, speechJob;
 const findNode = (id) => document.getElementById(id);
 const storeKey = "xl.personal.v1";
@@ -25,20 +27,24 @@ function addScript(src) {
   });
 }
 
-async function fetchWithTimeout(url, ms = 35000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  try {
-    return await fetch(url, { signal: controller.signal, cache: "no-cache" });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 async function unpack(which, key) {
-  const got = await fetchWithTimeout(appURL(which + "-v1.bin"));
-  if (!got.ok) throw new Error("asset-" + got.status);
-  const bytes = new Uint8Array(await got.arrayBuffer());
+  let got
+  for(let i=0;i<3;i++){
+    try{
+      const control=new AbortController()
+      const timer=setTimeout(()=>control.abort(),which==="speech"?200000:60000)
+      try{
+        const res=await fetch(appURL(which + (which==="library"?"-v2.bin":"-v1.bin")),{cache:"no-cache",signal:control.signal})
+        if(!res.ok)throw Error("asset-"+res.status)
+        got=new Uint8Array(await res.arrayBuffer())
+        break
+      } finally {clearTimeout(timer)}
+    }catch(error){
+      if(i===2||!navigator.onLine)throw error
+      await new Promise(r=>setTimeout(r,600*(i+1)))
+    }
+  }
+  const bytes=got;
   if (bytes.length <= 28) throw new Error("asset-size");
   const raw = Uint8Array.from(key.match(/../g), (hex) => parseInt(hex, 16));
   const aes = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, [
@@ -131,7 +137,8 @@ async function unlock(keys) {
     await addScript(appURL("desk.js"));
     document.body.classList.remove("locked");
     findNode("gate")?.remove();
-    await addScript(appURL("sync.js"));
+    for (const name of ["journal.js","recall.js","sync.js","cloud.js"]) await addScript(appURL(name))
+    await connect();
     // Wait for the offline worker to take control before downloading the
     // encrypted voice pack, so the first online unlock also caches it.
     workerReady.then(() => loadSpeech().catch(() => {}));

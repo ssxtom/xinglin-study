@@ -74,7 +74,7 @@ const $ = (x) => document.getElementById(x),
       Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000,
     );
   },
-  fmt = (n) =>
+  fmt = (n) => !Number.isFinite(n)?"待核对":
     new Date(n * 86400000).toISOString().slice(5, 10).replace("-", "/"),
   shuffle = (a) => {
     a = [...a];
@@ -137,7 +137,7 @@ function modal(title, html) {
 function help() {
   modal(
     "如何使用杏林词记",
-    `<div class="stack"><b>每天从「开始学习」进入</b><p>先做到期复习，再分组看卡、填空、默写。每题均需作答，错题在后面重试。结束后再做当日混测。天数可手动切换，复习按实际日期计算。</p><b>怎样算掌握？</b><p>看卡和填空记为学习中。完整默写无提示答对记为独立答对，隔天再次答对才算稳定掌握。错题会在本轮重练，次日再测。稳定后间隔 3 天、7 天复习。</p><b>判分与原文</b><p>忽略大小写、常规标点和空格差异，保留单词内部的连字符和撇号。词组接受已收录的合理变体，整句默认比对指定版本。翻译练习模式可自行核对，不能自动判断任意译文语义。校对项可在题库查看和修改。</p><p>揭晓答案后，点单词卡片听独立发音。慢速播放保留原音调。点「我的联想」可添加自己的记法。</p><p>共 247 道填空、43 条双语例句、24 条文章翻译和 5 条 2023 秋翻译。原文易错清单 20 条已关联，记忆提示为额外编写。资料仅用于英语练习。</p><b>保存与备份</b><p>学习记录会自动保存在当前浏览器或主屏幕 App 中，离线也能继续。GitHub Pages 版不会自动同步到其他设备；换设备前请在设置中导出 JSON 备份，再到新设备导入。导入会替换新设备原有进度，建议定期备份。</p><p class="small">键盘快捷键：空格揭晓，回车提交或继续。</p></div>`,
+    `<div class="stack"><b>每天从「开始学习」进入</b><p>先做到期复习，再分组看卡、填空、默写。每题均需作答，错题在后面重试。结束后再做当日混测。天数可手动切换，复习按实际日期计算。</p><b>怎样算掌握？</b><p>看卡和填空记为学习中。完整默写无提示答对记为独立答对，隔天再次答对才算稳定掌握。错题会在本轮重练，次日再测。稳定后间隔 3 天、7 天复习。</p><b>判分与原文</b><p>忽略大小写、常规标点和空格差异，连字符可替换为空格。词组接受已收录的合理变体，整句默认比对指定版本。翻译练习模式可自行核对，不能自动判断任意译文语义。校对项可在题库查看和修改。</p><p>揭晓答案后，点单词卡片听独立发音。慢速播放保留原音调。点「我的联想」可添加自己的记法。</p><p>共 247 道填空、43 条双语例句、24 条文章翻译和 5 条 2023 秋翻译。原文易错清单 20 条已关联，记忆提示为额外编写。资料仅用于英语练习。</p><b>保存与备份</b><p>学习记录会自动保存在当前浏览器或主屏幕 App 中，离线也能继续。打开「个人同步」生成或输入同步码，合并两边的记录。</p><p class="small">键盘快捷键：空格揭晓，回车提交或继续。</p></div>`,
   );
 }
 let srcURL;
@@ -197,7 +197,7 @@ function draw(scroll = true) {
   nav();
   $("app").innerHTML =
     `<header class="spread"><div class="row">${B(ic("menu"), "menu()", "mob sq", 'aria-label="菜单"')}<h1>${names[view] || "专注练习"}</h1></div><div class="row mut small">${badge()}<span class="row hide">${ic("cal", 16)} ${new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" })}</span>${B(ic("help", 21), "help()", "sq", 'aria-label="使用说明" title="使用说明"')}</div></header>` +
-    ({ home, stats, set: settings, pen: exams, run: study }[view] || library)();
+    (view==="stats"?metrics():"") + (view==="wrong"?weakWords():"") + ({ home, stats, set: settings, pen: exams, run: study }[view] || library)();
   if (scroll) window.scrollTo(0, 0);
   if (view == "run" && $("ans")) {
     $("ans").focus({ preventScroll: true });
@@ -353,7 +353,7 @@ function home() {
   return `${emptyProgress() ? '<div class="strip spread transfer"><span>已经在旧版学过？可导入旧版备份。</span>' + B("导入进度", "$(&quot;importer&quot;).click()", "plain") + "</div>" : ""}<div class="days">${days.map((us, j) => B(`<b>Day ${j + 1}</b><span>${j == 4 ? "全书总测" : "U" + us.join(" · U")}</span>`, `st.day=${j};draw()`, "day " + (j == d ? "active" : ""))).join("")}</div>
 <section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}</div><h1>${titles[d]}</h1><p>${d == 4 ? "20 个易错词组　·　5 道历年题　·　319 题总测" : `${ns[0]} 个词组　·　${ns[1]} 条例句　·　${ns[2]} 道翻译`}</p>
 ${B((i < 0 ? "查看学习统计" : ts[i].run ? "继续学习" : ts[i].mode == "review" ? "开始复习" : ts[i].mode == "exam" ? "开始检验" : "开始学习") + "", i < 0 ? "go('stats')" : `launch(${i})`, "light")}</section>
-${other.map((k) => resumeRow(k)).join("")}
+${pilot()}${other.filter(k=>k!=="pilot").map((k) => resumeRow(k)).join("")}
 <div class="grid"><section class="card"><div class="spread cardhead"><h2>今日任务</h2><small>${count(ts, (t) => !t.run && t.done == t.total)} / ${ts.length} 已完成</small></div>
 ${ts.map((t, j) => B(tile(t.i, t.style) + `<div class="grow"><b>${t.label}</b>${t.run ? " " + tag("继续") : ""}<small>${t.desc}</small></div><span class="small mut nowrap">${t.done} / ${t.total}</span>` + ic(!t.run && t.done == t.total ? "ok" : "next", 17), `launch(${j})`, "item")).join("")}
 <div class="strip row small">${ic("bulb", 18)}${i < 0 ? "本日计划已完成。明天再来复测。" : due().length ? "先复习到期的内容，再开始今天的新任务。" : "完整默写后，隔天再答对一次就算稳定掌握。"}</div>${estimate(all)}</section>
@@ -410,7 +410,7 @@ function start(k, xs, mode) {
       past: "2023 秋",
       priority: "原文易错清单",
       review: "到期复习",
-      custom: "自主练习",
+      pilot:"Unit 1 · 回忆训练",custom: "自主练习",
       pair: "易混词辨析",
     }[k] ||
     "Day " +
@@ -452,6 +452,7 @@ function prepare(h) {
 }
 function clearStep(h) {
   h.since = Date.now();
+  h.style=(h.phase==='full'&&cur(h)?.k==='w'&&cur(h)?.u===1)?(st.prefs.mode==='rotate'?['write','say','listen'][Object.values(st.book2.events).filter(e=>e.kind==='grade'&&!e.o.gap).length%3]:st.prefs.mode||'write'):'write';
   h.reveal = false;
   h.feedback = null;
   h.hint = 0;
@@ -466,27 +467,33 @@ function rate(b) {
   let h = run(),
     x = cur(h),
     z = (st.rec[x.id] ??= {});
-  if (!z.l || b) {
-    z.l = b ? 1 : 2;
-    z.due = now() + 1;
-  }
-  if (b) {
-    z.err = (z.err || 0) + 1;
-    z.type = "记忆模糊";
-    z.last = now();
-    z.input = "看卡时不熟";
-    z.goal = "";
-    z.date = now();
-    z.streak = 0;
-    z.passed = false;
-  }
+  logAction("see",{id:x.id,weak:b})
+  applySee(z,b,now())
   h.q.shift();
   clearStep(h);
   if (!h.q.length) {
     h.phase = "gap";
     h.q = shuffle(h.group);
+    clearStep(h)
   }
   draw();
+}
+function applySee(z,b,day){
+  if (!z.l || b) {
+    z.l = b ? 1 : 2;
+    z.due = day + 1;
+  }
+  if(!z.last)z.last=day
+  if (b) {
+    z.err = (z.err || 0) + 1;
+    z.type = "记忆模糊";
+    z.last = day;
+    z.input = "看卡时不熟";
+    z.goal = "";
+    z.date = day;
+    z.streak = 0;
+    z.passed = false;
+  }
 }
 const tokens = (s) =>
     s
@@ -505,7 +512,9 @@ const tokens = (s) =>
   target = (x, gap) => (gap ? focus(x).join(" ") : a(x));
 function right(x, input, gap = false, exam = false) {
   let n = norm(input);
+  if(n&&cleanWord(input)===cleanWord(target(x,gap)))return true;
   if (!n) return false;
+  if(!st.edit[x.id]&&x.k==='w'&&((x.id===2&&(gap?n==="scan":n==="dxa scan"))||(x.id===16&&cleanWord(input)===(gap?'followup':'a 10 year followup study'))))return true;
   if (n === norm(target(x, gap))) return true;
   if (st.edit[x.id]) return false;
   if (gap && x.k == "w")
@@ -514,7 +523,7 @@ function right(x, input, gap = false, exam = false) {
       []
     ).includes(n);
   return (
-    (!gap && x.alt && (x.k == "w" || (st.flex && !exam)) && n == norm(x.alt)) ||
+    (!gap && x.alt && (x.k == "w" || (st.flex && !exam)) && cleanWord(input)==cleanWord(x.alt)) ||
     false
   );
 }
@@ -561,9 +570,12 @@ function compare(input, goal) {
   };
 }
 function record(x, o) {
-  let z = (st.rec[x.id] ??= {}),
-    success = o.ok && !o.hint;
-  z.last = now();
+  logAction('grade',{id:x.id,o})
+  gradeRecord(st.rec[x.id]??={},o,now())
+}
+function gradeRecord(z,o,day){
+  const success = o.ok && !o.hint && !o.self;
+  z.last = day;
   z.tries = (z.tries || 0) + 1;
   if (!success) {
     z.l = o.ok ? 2 : 1;
@@ -573,19 +585,19 @@ function record(x, o) {
     z.type = o.hint ? "提示或犹豫" : compare(o.input, o.goal).type;
     z.input = o.input || "未作答";
     z.goal = o.goal;
-    z.date = now();
-    z.due = now() + 1;
+    z.date = day;
+    z.due = day + 1;
   } else if (o.gap) {
     if (!z.l || z.l < 3) {
       z.l = 2;
-      z.due = now() + 1;
+      z.due = day + 1;
     }
   } else {
-    if (z.win != now() || !z.streak) z.streak = (z.streak || 0) + 1;
-    z.win = now();
+    if (z.win != day || !z.streak) z.streak = (z.streak || 0) + 1;
+    z.win = day;
     z.passed = true;
     z.l = z.streak > 1 ? 4 : 3;
-    z.due = now() + (z.streak >= 3 ? 7 : z.streak == 2 ? 3 : 1);
+    z.due = day + (z.streak >= 3 ? 7 : z.streak == 2 ? 3 : 1);
   }
 }
 function answer(skip = false) {
@@ -608,7 +620,7 @@ function answer(skip = false) {
       input,
       gap,
       goal: target(x, gap),
-      hint: !!h.hint || h.unsure,
+      style:h.style||"write", level:h.hint||0, hint: !!h.hint || h.unsure,
       ok: !!right(x, input, gap),
     };
   if (!gap && h.since) {
@@ -669,7 +681,7 @@ function finishExam() {
 function finish() {
   let h = run();
   h.phase = "report";
-  st.done[rid] = now();
+  st.done[rid] = now();planSync(150);
   let seen = new Set(),
     rows = h.log.filter((o) => {
       if ((o.gap && h.mode == "learn") || seen.has(o.id)) return false;
@@ -686,7 +698,7 @@ function finish() {
     time: Date.now(),
     bad: h.bad,
   });
-  st.history.length = Math.min(100, st.history.length);
+  logAction("history",{row:st.history[0]});
   draw();
 }
 function exitRun() {
@@ -776,13 +788,14 @@ function speak(el) {
   if (!voiceData) {
     loadSpeech()
       .then(() => {
-        if (playing === p) {
+        if (playing === p && !p.tts) {
           stopVoice();
           speak(el);
         }
       })
       .catch(fallback);
-    toast("正在准备离线音频…");
+    const waitForVoice=setTimeout(()=>{if(playing===p&&!voiceData)fallback()},1500);
+    toast("语音包下载中，等待时可用系统朗读。");
     return;
   }
   const au = (p.audio = new Audio(
@@ -844,10 +857,12 @@ function pronunciation(x, txt = a(x), compact = false) {
     })
     .join("");
   let buttons = `<div class="tools listen">${soundButton(txt, multi ? "听整句" : "听词组", "normal", 1, "正常朗读")}${soundButton(txt, "慢速", "slow", 0.75, "慢速朗读")}<span class="accent">美式英语</span></div>`;
+  if(!multi&&!compact&&x.u===1&&!st.edit[x.id])return `<div class="voice">${buttons}<div class="tools">${parts.filter(w=>!material.hooks[w.toLowerCase()]).map(w=>soundButton(w,esc(w+' · '+(meaning[w.toLowerCase()]||'')+' /'+(IPA[w.toLowerCase()]||'')+'/'),'single')).join('')}</div></div>`
   return `<div class="voice">${buttons}${multi || compact ? '<details class="perword"><summary>逐词音标与点读</summary>' : ""}<div class="segments">${each}</div>${multi || compact ? "</details>" : ""}</div>`;
 }
 function memo(x) {
   let personal = st.memos?.[x.id];
+  if(x.k==='w'&&x.u===1)return `${wordCards(x)}<div class="spread wrap"><small>${esc(personal||'')}</small>${!$('dlg').open?B("词组联想",`memoEdit(${x.id})`,"plain small"):''}</div>`
   return `<section class="hint recall"><div class="spread"><div class="row small">${ic("bulb", 17)}<b>${x.k == "w" ? esc(x.method) + "记忆" : "回忆顺序"}</b></div>${!$("dlg").open ? B(personal ? "修改联想" : "＋ 我的联想", `memoEdit(${x.id})`, "plain small") : ""}</div><div>${esc(x.m)}</div>${personal ? '<div class="mine"><b>我的联想　</b>' + esc(personal) + "</div>" : ""}</section>`;
 }
 function memoEdit(id) {
@@ -949,13 +964,14 @@ function study() {
     p = progress(h),
     sentence = x.k != "w",
     total = h.all.length;
+  let pilotMode=x.k==="w"&&x.u===1&&!exam;
   let detail = `<div class="stack">${sentence ? chunks(x) : ""}${notes(x)}</div>`;
   return `<div class="study stack"><div class="spread">${B(ic("back", 16) + " 暂停并返回", "go('home')", "plain")}<small>${esc(h.name)}　${exam ? "已答" : "已完成"} ${p} / ${total}</small></div>${bar(p, total)}
  <section class="card stack"><div class="spread wrap"><div class="tools">${tag("U" + x.u + " · " + kind[x.k])}${tag(phaseName[h.phase], "blue")}${!exam && x.red ? tag("原文易错", "rose") : ""}${!exam && (o || h.reveal) ? sourceBtn(x) : "<small>p. " + x.p + "</small>"}</div>${exam ? "" : starBtn(x)}</div>
  ${
    exam
      ? ""
-     : `<div class="spread"><small>第 ${h.gn} 组　·　此步剩余 ${h.q.length} 题</small><div class="pips">${h.group
+     : `<div class="spread"><small>第 ${h.gn} 组 · 余 ${h.q.length} 题</small><div class="pips">${h.group
          .slice(0, 12)
          .map(
            (id) =>
@@ -963,11 +979,11 @@ function study() {
          )
          .join("")}</div></div>`
  }
- <div class="prompt ${sentence ? "" : "center"}">${esc(x.c)}${x.clue ? '<div class="small mut">' + esc(x.clue.replace("含 medical 的三词短语", "原题为三词短语")) + "</div>" : ""}</div>
+ ${pilotMode?pilotPrompt(h,x):`<div class="prompt ${sentence ? "" : "center"}">${esc(x.c)}${x.clue ? '<div class="small mut">' + esc(x.clue.replace("含 medical 的三词短语", "原题为三词短语")) + "</div>" : ""}</div>`}
  ${
    see
      ? !h.reveal
-       ? `<div class="center stack"><p>先试着回忆英文</p>${B("显示答案　Space", "reveal()", "btn")}</div>`
+       ? `<div class="center stack"><p>先试着回忆英文</p>${pilotMode?hintUI(h,a(x))+hintBtn(h):""}${B("显示答案　Space", "reveal()", "btn")}</div>`
        : `<div class="en ${sentence ? "" : "big center"}">${marked(x)}</div>${detail}<div class="spread">${B("还不熟", "rate(true)", "outline")}${B("记住了 " + "", "rate(false)", "btn")}</div>`
      : `
  ${gap ? `<div class="en">${marked(x, true)}</div>` : ""}
@@ -976,36 +992,13 @@ function study() {
  ${
    o
      ? `<div class="row"><h2 class="${o.ok && !o.hint ? "green" : "red"}">${o.ok ? (o.hint ? "答对了，再独立试一次" : "回答正确") : "再练一次"}</h2>${o.ok && !o.hint ? "" : tag("本轮重测", "amber")}</div>
- ${o.ok ? "" : compare(o.input, goal).html}<div><small>参考答案</small><div class="en">${marked(x)}</div></div>${detail}
+ ${o.ok ? "" : compare(o.input, goal).html+detailErrors(o)}<div><small>参考答案</small><div class="en">${marked(x)}</div></div>${detail}
  <div class="spread wrap">${!o.ok && st.flex && sentence && !gap ? B("已核对，译意正确", "advance(true)", "outline") : "<small>确认后记录本题</small>"}${B("继续 " + "", "advance()", "btn", 'id="advance"')}</div>`
      : `
  ${
-   h.hint
-     ? `<div class="hint">${
-         h.hint == 1
-           ? goal.includes(" ")
-             ? "首词　" + esc(goal.split(" ")[0])
-             : "首字母　" + esc(goal[0])
-           : esc(
-               x.k == "w" && h.hint == 2
-                 ? st.memos?.[x.id] || x.m
-                 : gap
-                   ? goal
-                   : x.k != "w"
-                     ? goal
-                         .split(" ")
-                         .map((w) => w[0] + "…")
-                         .join(" ")
-                     : x.m ||
-                       goal
-                         .split(" ")
-                         .map((w) => w[0] + "…")
-                         .join(" "),
-             )
-       }</div>`
-     : ""
+   hintUI(h,goal)
  }
- <div class="spread wrap"><div class="tools">${exam ? "" : B(ic("bulb", 16) + (h.hint ? "更多提示" : "提示"), "run().hint++;draw(false)", "outline") + B("没把握", "run().unsure=!run().unsure;draw(false)", h.unsure ? "active" : "")}${B("想不起来", "answer(true)", "mut")}</div>${B(exam && h.q.length == 1 ? "提交试卷" : "提交 " + "", "answer()", "btn")}</div>`
+ <div class="spread wrap"><div class="tools">${exam ? "" : hintBtn(h) + B("没把握", "run().unsure=!run().unsure;draw(false)", h.unsure ? "active" : "")}${B("想不起来", "answer(true)", "mut")}</div>${B(exam && h.q.length == 1 ? "提交试卷" : "提交 " + "", "answer()", "btn")}</div>`
  }`
  }</section>
  ${exam ? '<small class="center">考试中不提供提示，最后一题提交后统一判分。可暂停续考。</small>' : `<div class="center small mut">${h.mode == "learn" ? "看卡记忆　→　重点填空　→　完整默写" : "无提示答对后，将按实际日期安排复习。"}</div>`}<div class="center">${B("结束本轮", "stopStudy()", "mut small")}</div></div>`;
@@ -1083,7 +1076,7 @@ function filtered() {
         }[filt] ||
         filt == r(x).type) &&
       (!query ||
-        [x.c, x.q, a(x), x.m, x.n, x.alt, st.memos?.[x.id]]
+        [x.c, x.q, a(x), x.u===1&&x.k==='w'?tokens(a(x)).map(w=>[st.wordNotes[w],...(material.hooks[w]||[])]).flat().join(' '):x.m, x.n, x.alt, st.memos?.[x.id]]
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase())),
@@ -1124,7 +1117,7 @@ function list() {
   $("results").innerHTML = results();
 }
 function results() {
-  let xs = filtered();
+  let xs = filtered(); if(view==="wrong")xs.sort((a,b)=>(r(b).date||0)-(r(a).date||0)||(r(b).err||0)-(r(a).err||0));
   if (!xs.length)
     return empty(
       view == "wrong" && !query && !filt ? "还没有错题" : "没有符合条件的条目",
@@ -1233,7 +1226,7 @@ function stats() {
 function settings() {
   const field = (label, k, choices) =>
     `<label class="spread wrap"><span>${label}</span><select onchange="st.${k}=+this.value;save()">${opts(choices, Number(st[k]))}</select></label>`;
-  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2>
+  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>Unit 1 回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
 ${field(
   "每组词汇数量",
   "group",
@@ -1256,7 +1249,7 @@ ${field("整句判分", "flex", [
   [1, "翻译练习 · 允许自评"],
 ])}
 <p class="small">分组和上限用于新任务，长句每组 3 条。翻译练习接受题库已关联的译本，其他表达请自行对照。模拟考试始终按指定版本判分。</p>
-</section><section class="card stack"><div class="syncrow"><h2>安装与进度保存</h2>${badge()}</div><p>最近保存　<span id="cloudtime">${when(changed)}</span></p><p>学习进度只保存在当前浏览器或主屏幕 App 中，离线也能继续。GitHub Pages 版不会自动同步到其他设备，换设备时需要用下面的备份功能迁移。</p><div class="tools">${B("手机扫码 · 添加到主屏幕", "syncInfo()", "btn")}${B("安装与备份说明", "syncInfo()", "outline")}${B("锁定此设备", "lockHere()", "plain")}</div><div class="sep"></div><h2>换设备迁移</h2><p>先点「导出进度」把 JSON 备份保存到“文件”或 iCloud 云盘，再到另一台设备打开同一网址并选择「导入备份」。导入会替换那台设备上的现有进度，不会自动合并。</p><div class="tools">${B("导出进度", "backup()", "btn")}${B("导入备份", "$('importer').click()", "outline")}${B("使用说明", "help()", "plain")}</div></section>
+</section><section class="card stack"><div class="syncrow"><h2>安装与进度保存</h2>${badge()}</div><p>最近保存　<span id="cloudtime">${when(changed)}</span></p><p>先在两台旧设备各自备份。每台只取最终一份，合并后保留旧档。分组、学习日和未完成练习留在本机。</p><div class="tools">${B("个人同步与旧档","syncInfo()","btn")}${B("导出备份","backup()","outline")}${B("合并备份","$('importer').click()","outline")}</div></section>
 <div class="card stack"><h2>发音与记忆</h2><p>揭晓答案后，点单词听美式读音，也可点「听词组」「听整句」或「慢速」。原题内置离线合成语音。自定义内容可能调用浏览器语音，未收录的单词不显示音标。</p><p>音标来自 CMUdict 转写和人工补充，ˈ 标主重音，ˌ 标次重音。单词独读和句中连读会有差别，多音词请结合句子理解。谐音只用来联想词义，发音请以音标和词典为准。</p><details><summary>音标资料与许可</summary><p>部分词音参考 Cambridge Dictionary 的 <a href="https://dictionary.cambridge.org/pronunciation/english/bilirubin" target="_blank" rel="noopener">bilirubin</a>、<a href="https://dictionary.cambridge.org/pronunciation/english/pathophysiology" target="_blank" rel="noopener">pathophysiology</a> 和 <a href="https://dictionary.cambridge.org/pronunciation/english/tuberculin" target="_blank" rel="noopener">tuberculin</a> 条目。</p><small style="white-space:pre-wrap">CMU Pronouncing Dictionary
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 
