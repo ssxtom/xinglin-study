@@ -1,7 +1,5 @@
-.pilot{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;padding:20px 24px;border:1px solid #cfded4;background:linear-gradient(115deg,#f5faf5,#fffef7);border-radius:18px;margin:16px 0}
-.pilot small{font-size:12px;color:#21644f;font-weight:650;letter-spacing:1.5px}
-.pilot p,.wc p{font-size:15px;line-height:1.75;color:#405f56}
-.pilot h2{font-size:21px;margin:3px 0}
+.wc p{font-size:15px;line-height:1.75;color:#405f56}
+
 .worddeck,.werr,.branch{display:grid;gap:12px;min-width:0}
 .wc{background:#fafbf7;border:1px solid #dce7dd;border-radius:15px;padding:14px 18px;overflow-wrap:anywhere;min-width:0}
 .wc>summary{color:#185742;font:600 22px/1.45 Georgia,serif;cursor:pointer;list-style:none}
@@ -18,12 +16,8 @@
 .paircode{font:600 18px/1.7 ui-monospace,monospace;letter-spacing:1px;user-select:all;text-align:center;max-width:28ch;margin:auto}.pairInput{background:#fff;border:1px solid #c6d7cd;padding:12px;border-radius:12px}
 .hint,.wc .more,.wc p{overflow-wrap:anywhere}
 #dlg .stack,#dlg form,#dlg .answer,.wc .tools{min-width:0}
-@media(max-width:600px){.pilot{padding:16px}.pilot .tools{gap:5px}.pilot button,.modes button{padding:10px;font-size:14px}.wc{padding:13px}.wc .tools{gap:3px}.wc .tools button{padding:8px 5px}.wc>summary{font-size:20px}.pairInput{font-size:16px}.pilot h2{font-size:19px}.werr>div{font-size:15px}}
-.lessonhead{flex-basis:100%;min-width:0}
-.units8{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-top:12px}
-.units8 button{font:600 14px/1.3 -apple-system,sans-serif;min-height:40px;letter-spacing:.02em;color:#46695d;background:#fff;border:1px solid var(--line);padding:6px 0}
-.units8 button.sel{background:#14664f;color:white;border-color:#14664f}
-.units8 button:hover{box-shadow:0 0 0 2px #8ab89e}
+@media(max-width:600px){.modes button{padding:10px;font-size:14px}.wc{padding:13px}.wc .tools{gap:3px}.wc .tools button{padding:8px 5px}.wc>summary{font-size:20px}.pairInput{font-size:16px}.werr>div{font-size:15px}}
+
 .repairs{display:grid;gap:12px;min-width:0;scroll-margin:22px}
 .fixitem{background:#fbfaf5;border:1px solid #ebe2ce;border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere}
 .fixitem .tools{margin-top:12px}
@@ -38,11 +32,11 @@
 .morecards>summary{cursor:pointer;color:var(--green);padding:4px 0}
 .morecards[open]>summary{margin-bottom:14px}
 .worddeck{margin-top:6px}
-@media(max-width:600px){.units8{gap:4px}.units8 button{font-size:13px;border-radius:8px}.pilot{padding:14px;gap:10px}.pilot .lessonhead small{font-size:12px;letter-spacing:.2px}.pilot .tools{gap:3px}.pilot .tools button{padding:9px 8px}.pairdiff{font-size:20px}.fixitem{padding:13px}.reference{grid-template-columns:1fr}.reference .sound{justify-self:start}.reference .en{font-size:18px}}
-@media(max-width:355px){.units8{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.pairdiff{font-size:20px}.fixitem{padding:13px}.reference{grid-template-columns:1fr}.reference .sound{justify-self:start}.reference .en{font-size:18px}}
 
 .ipa,.phon-sample,.wcrow .sound.single .ipa{font-family:"Lucida Grande","DejaVu Sans","Segoe UI","Arial Unicode MS",Arial,sans-serif;font-size:17px;line-height:1.55;letter-spacing:.2px;font-weight:400;font-style:normal;font-variant-ligatures:none;overflow-wrap:anywhere}
 .wcrow .sound.single{height:auto;white-space:normal;min-width:0;flex:0 1 auto}
 .wcrow .sound.single .ipa{min-width:0;text-align:left;color:var(--green)}
 .wcrow>.plain{flex:none}.wcrow{gap:6px}
 .phon-sample{font-size:16px;color:var(--green)}
+.older-runs{margin-top:16px}.older-runs summary{cursor:pointer}.older-runs[open] summary{margin-bottom:12px}
