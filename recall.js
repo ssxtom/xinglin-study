@@ -168,10 +168,10 @@ function picked(){
 }
 function pilot(){
  const u=picked(),set=unitSet(u),words=new Set(set.flatMap(x=>tokens(x.a).filter(w=>material.refs[w]))),n=Object.values(proofStats().info).filter(z=>z.open).length
- const k=unitKey(u),active=st.runs[k]
+ const k=unitKey(u),active=st.runs[k],sentences=D.filter(x=>x.u===u&&isTranslation(x))
  return `<section class="pilot"><div class="lessonhead"><div class="spread wrap"><small>按单元练习</small><small>${set.length} 道词组 · ${words.size} 个目标词</small></div>
  <div class="units8">${topics.slice(1).map((t,i)=>B('U'+(i+1),`selectLesson(${i+1})`,i+1===u?'sel':'',`aria-label="Unit ${i+1} ${t}" aria-pressed="${i+1===u}"`)).join('')}</div></div>
- <div><h2>${topics[u]}</h2><p>已独立答对 ${count(set,completed)} / ${set.length} 道</p></div><div class="tools">${B(active?'继续练习':'开始分组背诵',`start('${k}',ids(unitSet(${u})),'learn')`,'btn')}${B('错词 '+n,"go('wrong')",'outline')}${B('效果','pilotReport()','plain')}${B('词根','rootShelf()','plain')}</div></section>`
+ <div><h2>${topics[u]}</h2><p>独立答对　词组 ${count(set,completed)}/${set.length} · 翻译 ${count(sentences,completed)}/${sentences.length}</p></div><div class="tools">${B(active?'继续词组':'词组背诵',`start('${k}',ids(unitSet(${u})),'learn')`,'btn')}${B('翻译专项',`go('lang',${u})`,'outline')}${B('错词 '+n,"go('wrong')",'outline')}${B('效果','pilotReport()','plain')}${B('词根','rootShelf()','plain')}</div></section>`
 }
 function pilotReport(){modal('练习记录',metrics(picked()))}
 

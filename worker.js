@@ -1,5 +1,5 @@
 /* Bump CACHE_VERSION whenever any shipped file changes. */
-const CACHE_VERSION = "pages-v2.2.0";
+const CACHE_VERSION = "pages-v2.3.0";
 const CACHE_PREFIX = "xl-pages-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const BASE = new URL("./", self.location.href);

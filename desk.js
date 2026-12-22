@@ -47,7 +47,6 @@ const $ = (x) => document.getElementById(x),
   names = {
     home: "今日学习",
     book: "词组库",
-    cards: "例句背诵",
     lang: "翻译专项",
     wrong: "错题本",
     star: "重点收藏",
@@ -137,7 +136,7 @@ function modal(title, html) {
 function help() {
   modal(
     "如何使用杏林词记",
-    `<div class="stack"><b>每天从「开始学习」进入</b><p>先做到期复习，再分组看卡、填空、默写。默写后只讲解实际错处，可重写完整词组或句子，也可选「稍后再练」。结束后再做当日混测。天数可手动切换，复习按实际日期计算。</p><b>怎样算掌握？</b><p>看卡和填空记为学习中。完整默写无提示答对记为独立答对，隔天再次答对才算稳定掌握。错题会在本轮重练，次日再测。稳定后间隔 3 天、7 天复习。</p><b>判分与原文</b><p>忽略大小写、常规标点和空格差异，连字符可替换为空格。词组接受已收录的合理变体，整句默认比对指定版本。翻译练习模式可自行核对，不能自动判断任意译文语义。校对项可在题库查看和修改。</p><p>揭晓答案后，点单词卡片听独立发音。慢速播放保留原音调。点「我的联想」可添加自己的记法。在首页选择 U1–U8，可分单元练习并查看效果。</p><p>共 247 道填空、43 条双语例句、24 条文章翻译和 5 条 2023 秋翻译。原文易错清单 20 条已关联，记忆提示为额外编写。资料仅用于英语练习。</p><b>保存与备份</b><p>学习记录会自动保存在当前浏览器或主屏幕 App 中，离线也能继续。打开「个人同步」生成或输入同步码，合并两边的记录。</p><p class="small">键盘快捷键：空格揭晓，回车提交或继续。</p></div>`,
+    `<div class="stack"><b>每天从「开始学习」进入</b><p>先做到期复习，再分组看卡、填空、默写。默写后只讲解实际错处，可重写完整词组或句子，也可选「稍后再练」。结束后再做当日混测。天数可手动切换，复习按实际日期计算。</p><b>怎样算掌握？</b><p>看卡和填空记为学习中。完整默写无提示答对记为独立答对，隔天再次答对才算稳定掌握。错题会在本轮重练，次日再测。稳定后间隔 3 天、7 天复习。</p><b>判分与原文</b><p>忽略大小写、常规标点和空格差异，连字符可替换为空格。词组接受已收录的合理变体，整句默认比对指定版本。翻译练习模式可自行核对，不能自动判断任意译文语义。校对项可在题库查看和修改。</p><p>揭晓答案后，点单词卡片听独立发音。慢速播放保留原音调。点「我的联想」可添加自己的记法。在首页选择 U1–U8，可分单元练习并查看效果。「翻译专项」合并例句、文章翻译和历年题，可按来源筛选。</p><p>共 247 道填空、43 条双语例句、24 条文章翻译和 5 条 2023 秋翻译。原文易错清单 20 条已关联，记忆提示为额外编写。资料仅用于英语练习。</p><b>保存与备份</b><p>学习记录会自动保存在当前浏览器或主屏幕 App 中，离线也能继续。打开「个人同步」生成或输入同步码，合并两边的记录。</p><p class="small">键盘快捷键：空格揭晓，回车提交或继续。</p></div>`,
   );
 }
 let srcURL;
@@ -181,12 +180,12 @@ function nav() {
       .join("") +
     `<div class="save"><span>专属访问码保护</span></div></div>`;
 }
-function go(v) {
+function go(v, selectedUnit=0) {
   if (view == "run" && run()?.phase == "report" && v != "run") {
     delete st.runs[rid];
   }
   view = v;
-  unit = 0;
+  unit = v==="lang" ? selectedUnit : 0;
   filt = query = "";
   document.body.classList.remove("menu");
   draw();
@@ -218,6 +217,14 @@ function ring(xs) {
 const daily = () => D.filter((x) => days[st.day].includes(x.u)),
   weak = () => D.filter((x) => lv(x) == 1 || (r(x).err && lv(x) < 4)),
   completed = (x) => !!r(x).passed;
+const isTranslation = x => ["s","t","e"].includes(x.k)
+const sentenceOrder = (a,b) => a.u-b.u || a.id-b.id
+function translationBreakdown(xs) {
+  return [["s","例句"],["t","文章翻译"],["e","历年题"]].map(([k,label])=>{
+    const n=count(xs,x=>x.k===k)
+    return n ? label+" "+n : ""
+  }).filter(Boolean).join(" · ")
+}
 function tasks() {
   let all = daily(),
     ts = [],
@@ -245,20 +252,20 @@ function tasks() {
       "amber",
     );
   if (d < 4) {
-    for (let [k, i, l, c, n] of [
-      ["w", "book", "词组背诵", "", "原题填空与完整默写"],
-      ["s", "cards", "例句训练", "blue", "重点挖空与整句回忆"],
-      ["t", "lang", "翻译专项", "amber", "文章翻译与历年题"],
-    ]) {
-      let xs = all.filter((x) => x.k == k || (k == "t" && x.k == "e"));
-      push(k + d, i, l, n, xs, "learn", c);
-    }
+    push("w"+d,"book","词组背诵","原题填空与完整默写",all.filter(x=>x.k==="w"),"learn")
+    const sentences=all.filter(isTranslation).sort(sentenceOrder)
+    // Let an existing sentence draft finish in its original queue. Remaining items use one task.
+    const k=st.runs["s"+d] ? "s"+d : "t"+d
+    push(k,"lang","翻译专项",translationBreakdown(sentences),sentences,"learn","amber")
+    const item=ts[ts.length-1]
+    item.total=sentences.length
+    item.done=count(sentences,completed)
     push(
       "mix" + d,
       "list",
       "当日综合检验",
       !st.done["mix" + d] && all.some((x) => !completed(x))
-        ? "完成当日三项默写后解锁"
+        ? "完成词组背诵和翻译专项后解锁"
         : "打乱顺序，闭卷检验",
       all,
       "exam",
@@ -314,7 +321,7 @@ function launch(i) {
     !st.done[t.k] &&
     daily().some((x) => !completed(x))
   )
-    return toast("请先完成当天词组、例句和翻译的独立默写。");
+    return toast("请先完成词组背诵和翻译专项的独立默写。");
   let xs = t.xs;
   if (t.mode == "learn" && t.done < t.total)
     xs = xs.filter((x) => !completed(x));
@@ -351,7 +358,7 @@ function home() {
     other = Object.keys(st.runs).filter((k) => !ts.some((t) => t.k == k)),
     ns = ts.filter((t) => t.mode == "learn").map((t) => t.xs.length);
   return `${!cloudCode ? '<div class="strip spread transfer"><span>在手机和电脑上接着学</span>' + B("连接个人进度", "syncInfo()", "outline") + "</div>" : ""}<div class="days">${days.map((us, j) => B(`<b>Day ${j + 1}</b><span>${j == 4 ? "全书总测" : "U" + us.join(" · U")}</span>`, `st.day=${j};draw()`, "day " + (j == d ? "active" : ""))).join("")}</div>
-<section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}</div><h1>${titles[d]}</h1><p>${d == 4 ? "20 个易错词组　·　5 道历年题　·　319 题总测" : `${ns[0]} 个词组　·　${ns[1]} 条例句　·　${ns[2]} 道翻译`}</p>
+<section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}</div><h1>${titles[d]}</h1><p>${d == 4 ? "20 个易错词组　·　5 道历年题　·　319 题总测" : `${ns[0]} 个词组　·　${ns[1]} 道翻译专项`}</p>
 ${B((i < 0 ? "查看学习统计" : ts[i].run ? "继续学习" : ts[i].mode == "review" ? "开始复习" : ts[i].mode == "exam" ? "开始检验" : "开始学习") + "", i < 0 ? "go('stats')" : `launch(${i})`, "light")}</section>
 ${pilot()}${other.filter(k=>k!==unitKey(picked())).map((k) => resumeRow(k)).join("")}
 <div class="grid"><section class="card"><div class="spread cardhead"><h2>今日任务</h2><small>${count(ts, (t) => !t.run && t.done == t.total)} / ${ts.length} 已完成</small></div>
@@ -413,10 +420,10 @@ function start(k, xs, mode) {
       pilot:"Unit 1 · 回忆训练",custom: "自主练习",
       pair: "易混词辨析",
     }[k] ||
-    (/^pilot[2-8]$/.test(k) ? "Unit "+k.slice(-1)+" · 回忆训练" : "Day " +
+    (/^translate[0-8]$/.test(k) ? (unit?"Unit "+unit:"全书")+" · 翻译专项" : /^pilot[2-8]$/.test(k) ? "Unit "+k.slice(-1)+" · 回忆训练" : "Day " +
       (st.day + 1) +
       " · " +
-      ({ w: "词组背诵", s: "例句训练", t: "翻译专项", m: "综合检验" }[k[0]] ||
+      ({ w: "词组背诵", s: "翻译专项", t: "翻译专项", m: "综合检验" }[k[0]] ||
         "练习"));
   let h = {
     name,
@@ -439,6 +446,10 @@ function prepare(h) {
   let exam = h.mode == "exam",
     size = exam ? h.all.length : D[h.all[h.pos]].k == "w" ? st.group : 3;
   h.group = h.all.slice(h.pos, h.pos + size);
+  if(h.mode==="learn" && isTranslation(D[h.group[0]])){
+    const end=h.group.findIndex(id=>D[id].u!==D[h.group[0]].u)
+    if(end>0)h.group=h.group.slice(0,end)
+  }
   h.phase = exam
     ? "exam"
     : h.mode == "learn"
@@ -1063,12 +1074,11 @@ const pairs = [
   [238, 239],
 ];
 function filtered() {
-  return D.filter(
+  const xs=D.filter(
     (x) =>
       ({
         book: x.k == "w",
-        cards: x.k == "s",
-        lang: "te".includes(x.k),
+        lang: isTranslation(x),
         wrong: !!r(x).err,
         star: st.star[x.id],
       })[view] &&
@@ -1082,6 +1092,7 @@ function filtered() {
           again: r(x).err >= 2,
           pair: pairs.flat().includes(x.id),
           due: r(x).due <= now(),
+          s: x.k == "s",
           t: x.k == "t",
           e: x.k == "e",
         }[filt] ||
@@ -1092,6 +1103,7 @@ function filtered() {
           .toLowerCase()
           .includes(query.toLowerCase())),
   );
+  return view==="lang" ? xs.sort(sentenceOrder) : xs
 }
 function library() {
   let fs = [
@@ -1102,7 +1114,7 @@ function library() {
   ];
   if (view == "book")
     fs.push(["red", "易错清单"], ["pair", "易混词"], ["hi", "原文重点"]);
-  if (view == "lang") fs.push(["t", "文章翻译"], ["e", "2023 秋"]);
+  if (view == "lang") fs.push(["s", "例句"], ["t", "文章翻译"], ["e", "2023 秋"]);
   if (view == "wrong")
     fs.push(
       ["again", "反复出错"],
@@ -1127,6 +1139,18 @@ function list() {
   stopVoice();
   $("results").innerHTML = results();
 }
+function translationSection(xs){
+  const done=count(xs,completed),k="translate"+unit
+  const title=unit ? "Unit "+unit+" · "+topics[unit] : "全部单元"
+  const button=st.runs[k] ? resumeRow(k) : B(done===xs.length?"重新分组学习":"分组学习","learnSentences()","btn")
+  return `<section class="card stack"><div class="spread wrap"><h2>${title}</h2><small>独立答对 ${done} / ${xs.length}</small></div>${bar(done,xs.length)}<div class="spread wrap"><span class="small">${translationBreakdown(xs)}</span>${button}</div></section>`
+}
+function learnSentences(){
+  const xs=filtered(),rest=xs.filter(x=>!completed(x))
+  let items=rest.length?rest:xs
+  if(st.limit)items=items.slice(0,st.limit)
+  start("translate"+unit,ids(items),"learn")
+}
 function results() {
   let xs = filtered(); if(view==="wrong")xs.sort((a,b)=>(r(b).date||0)-(r(a).date||0)||(r(b).err||0)-(r(a).err||0));
   if (!xs.length)
@@ -1138,12 +1162,13 @@ function results() {
           ? "答错、使用提示或选择没把握后，题目会自动收录。"
           : "试试切换单元或清空搜索。",
     );
-  return `<div class="spread wrap"><small>共 ${xs.length} 项　·　展开查看答案和记忆提示</small><div class="tools">${st.runs.custom ? "" : B("填空练习", "start('custom',ids(filtered()),'gap')", "outline") + B("闭卷默写", "start('custom',ids(filtered()),'test')", "btn")}</div></div>
+  const section=view==="lang" ? translationSection(xs) : ""
+  return `${section}<div class="spread wrap"><small>共 ${xs.length} 项　·　展开查看答案和记忆提示</small><div class="tools">${st.runs.custom ? "" : B("填空练习", "start('custom',ids(filtered()),'gap')", "outline") + B("闭卷默写", "start('custom',ids(filtered()),'test')", "btn")}</div></div>
 <div class="card entries">${xs
     .map(
       (
         x,
-      ) => `<details><summary class="spread"><div class="entrycn"><div class="tools"><span class="unit">Unit ${x.u} · p. ${x.p}</span>${x.red ? tag("易错", "rose") : ""}${x.n ? tag("校对", "amber") : ""}${x.hi ? ' <span class="dot" style="background:#e6b344" title="原文重点"></span>' : ""}${x.k == "e" ? tag("2023 秋") : ""}${st.star[x.id] ? ic("star", 15) : ""}</div>${esc(x.c)}</div><div class="row">${view == "wrong" ? tag(r(x).err + " 次", "rose") : state(x)}${ic("next", 16)}</div></summary><div class="stack">${x.q ? `<div class="mut">${esc(x.q)}</div>` : ""}<div class="en">${marked(x)}</div>${x.k == "w" ? "" : chunks(x)}${notes(x)}
+      ) => `<details><summary class="spread"><div class="entrycn"><div class="tools"><span class="unit">Unit ${x.u} · p. ${x.p}</span>${x.red ? tag("易错", "rose") : ""}${x.n ? tag("校对", "amber") : ""}${x.hi ? ' <span class="dot" style="background:#e6b344" title="原文重点"></span>' : ""}${view==="lang" ? tag(kind[x.k],x.k==="s"?"blue":x.k==="e"?"amber":"") : x.k==="e"?tag("2023 秋"):""}${st.star[x.id] ? ic("star", 15) : ""}</div>${esc(x.c)}</div><div class="row">${view == "wrong" ? tag(r(x).err + " 次", "rose") : state(x)}${ic("next", 16)}</div></summary><div class="stack">${x.q ? `<div class="mut">${esc(x.q)}</div>` : ""}<div class="en">${marked(x)}</div>${x.k == "w" ? "" : chunks(x)}${notes(x)}
 ${r(x).err ? `<div class="notice">最近一次薄弱项　${esc(r(x).type)} · ${fmt(r(x).date || r(x).last)}<br>${esc(r(x).input)}${r(x).goal ? "<br>目标　" + esc(r(x).goal) : ""}</div>` : ""}
 <div class="spread wrap"><small>${r(x).last ? "上次 " + fmt(r(x).last) + "　复习 " + fmt(r(x).due) : "尚未练习"}</small><div class="tools">${sourceBtn(x)}${starBtn(x)}${B("校对答案", `edit(${x.id})`, "small")}${startBtn("练这一题", "one" + x.id, [x], "learn", "outline")}</div></div></div></details>`,
     )
@@ -1197,7 +1222,7 @@ function exams() {
       shuffle(weak()).slice(0, 30),
       "rose",
     ],
-    ["full", "list", "全书总测", "247 词组 · 43 例句 · 29 翻译", D, "blue"],
+    ["full", "list", "全书总测", "247 道词组 · 72 道翻译专项", D, "blue"],
     [
       "pair",
       "book",
