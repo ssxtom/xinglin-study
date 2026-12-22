@@ -197,6 +197,7 @@ function draw(scroll = true) {
   $("app").innerHTML =
     `<header class="spread"><div class="row">${B(ic("menu"), "menu()", "mob sq", 'aria-label="菜单"')}<h1>${names[view] || "专注练习"}</h1></div><div class="row mut small">${badge()}<span class="row hide">${ic("cal", 16)} ${new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" })}</span>${B(ic("help", 21), "help()", "sq", 'aria-label="使用说明" title="使用说明"')}</div></header>` +
     (view==="stats"?metrics():"") + (view==="wrong"?weakWords():"") + ({ home, stats, set: settings, pen: exams, run: study }[view] || library)();
+  paintVersion();
   if (scroll) window.scrollTo(0, 0);
   document.querySelectorAll(".gap-input").forEach(growField)
   if(view==="run" && $("gap0") && !run().feedback){
@@ -378,6 +379,133 @@ function estimate(xs) {
         " 分钟（不含看卡、填空和重练）。</small>"
     : "";
 }
+// The running page keeps its own release number until the user reloads.
+const APP_VERSION = "2.7.0";
+let appRegistration, updateMessage = "", updateBusy = false, reloadNeeded = false;
+function paintVersion() {
+  const available = reloadNeeded || !!appRegistration?.waiting;
+  const chip = $("versionChip");
+  if (chip) {
+    chip.classList.toggle("available", available);
+    chip.title = available ? "新版已就绪，点此查看" : "查看版本与更新";
+    chip.setAttribute("aria-label", "当前版本 V" + APP_VERSION + "，" + chip.title);
+  }
+  const action = $("updateAction");
+  if (!action) return;
+  action.disabled = updateBusy || !!appRegistration?.installing;
+  action.textContent = available ? "重启更新" : "检查更新";
+  action.className = available ? "btn" : "outline";
+  $("updateStatus").textContent = appRegistration?.installing
+    ? "正在下载，可继续学习。"
+    : updateMessage || (available ? "新版已就绪，重启后生效。" : "联网时自动检查更新。");
+}
+
+function workerVersion(worker) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const finish = (value) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(value);
+    };
+    const timeout = setTimeout(() => finish(null), 4000);
+    channel.port1.onmessage = e => finish(e.data);
+    worker.postMessage("GET_VERSION", [channel.port2]);
+  });
+}
+
+function watchInstall(worker) {
+  if (!worker) return;
+  updateMessage = "";
+  paintVersion();
+  worker.addEventListener("statechange", () => {
+    if (worker.state === "redundant" && !appRegistration.waiting)
+      updateMessage = "下载未完成，请联网后重试。";
+    if (worker.state === "installed") updateMessage = "";
+    paintVersion();
+  });
+}
+
+workerReady.then(reg => {
+  if (!reg) return;
+  appRegistration = reg;
+  reg.addEventListener("updatefound", () => watchInstall(reg.installing));
+  watchInstall(reg.installing);
+  navigator.serviceWorker.addEventListener("controllerchange", async () => {
+    if (!navigator.serviceWorker.controller) return;
+    const version = await workerVersion(navigator.serviceWorker.controller);
+    reloadNeeded = !!version && version !== APP_VERSION;
+    updateMessage = "";
+    paintVersion();
+  });
+  paintVersion();
+});
+
+async function manageUpdate() {
+  if (updateBusy) return;
+  updateBusy = true;
+  try {
+    const reg = appRegistration;
+    if (reloadNeeded || reg?.waiting) {
+      save();
+      if (storageFailed || dirty()) {
+        updateMessage = "进度尚未保存，请先导出备份。";
+        return;
+      }
+      if (cloudBusy) {
+        updateMessage = "正在同步进度，请稍后重试。";
+        return;
+      }
+      if (!localStorage.getItem(storeKey) && !confirm("本机未记住访问码，重启后需要重新输入。继续吗？")) return;
+      if (reloadNeeded) return location.reload();
+      updateMessage = "正在切换版本…";
+      paintVersion();
+      const next = reg.waiting;
+      await new Promise((resolve, reject) => {
+        const done = () => {
+          clearTimeout(timeout);
+          navigator.serviceWorker.removeEventListener("controllerchange", done);
+          resolve();
+        };
+        const timeout = setTimeout(() => {
+          navigator.serviceWorker.removeEventListener("controllerchange", done);
+          reject(Error("activation"));
+        }, 15000);
+        navigator.serviceWorker.addEventListener("controllerchange", done);
+        next.postMessage("SKIP_WAITING");
+      });
+      if (view === "set" && !$("dlg").open) return location.reload();
+      reloadNeeded = true;
+      updateMessage = "";
+      return;
+    }
+    if (!navigator.onLine) {
+      updateMessage = "当前离线，联网后可检查更新。";
+      return;
+    }
+    if (!reg) {
+      updateMessage = "更新服务尚未就绪，请稍后重试。";
+      return;
+    }
+    updateMessage = "正在检查更新…";
+    paintVersion();
+    await reg.update();
+    if (reg.installing || reg.waiting) {
+      updateMessage = "";
+      return;
+    }
+    const version = await workerVersion(reg.active);
+    if (!version) throw Error("version");
+    reloadNeeded = version !== APP_VERSION;
+    updateMessage = reloadNeeded || reg.waiting ? "" : "已是最新版本";
+  } catch {
+    updateMessage = "更新未确认，请稍后重试。";
+  } finally {
+    updateBusy = false;
+    paintVersion();
+  }
+}
+
 function home() {
   let d = st.day,
     ts = tasks(),
@@ -387,7 +515,7 @@ function home() {
     words=ts.find(t=>t.i==="book"||t.k==="priority"),
     translations=ts.find(t=>t.i==="lang");
   return `${!cloudCode ? '<div class="strip spread transfer"><span>在手机和电脑上接着学</span>' + B("连接个人进度", "syncInfo()", "outline") + "</div>" : ""}${dayTabs()}
-<section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}</div><h1>${titles[d]}</h1><p>${d===4 ? `${words.total} 个易错词组　·　${translations.total} 道历年题　·　${D.length} 题总测` : `${words.total} 个词组　·　${translations.total} 道翻译专项`}</p>
+<section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}<button id="versionChip" onclick="go('set')">V${APP_VERSION}</button></div><h1>${titles[d]}</h1><p>${d===4 ? `${words.total} 个易错词组　·　${translations.total} 道历年题　·　${D.length} 题总测` : `${words.total} 个词组　·　${translations.total} 道翻译专项`}</p>
 ${B((i < 0 ? "查看学习统计" : ts[i].i==="lang" ? "翻译专项" : ts[i].run ? "继续学习" : ts[i].mode == "review" ? "开始复习" : ts[i].mode == "exam" ? "开始检验" : "开始学习") + "", i < 0 ? "go('stats')" : `launch(${i})`, "light")}</section>
 <div class="grid"><section class="card"><div class="spread cardhead"><h2>今日任务</h2><small>${count(ts, (t) => !t.run && t.done == t.total)} / ${ts.length} 已完成</small></div>
 ${ts.map((t, j) => B(tile(t.i, t.style) + `<div class="grow"><b>${t.label}</b>${t.run ? " " + tag("继续") : ""}<small>${t.desc}</small></div><span class="small mut nowrap">${t.done} / ${t.total}</span>` + ic(!t.run && t.done == t.total ? "ok" : "next", 17), `launch(${j})`, "item")).join("")}
@@ -1315,7 +1443,8 @@ function stats() {
 function settings() {
   const field = (label, k, choices) =>
     `<label class="spread wrap"><span>${label}</span><select onchange="st.${k}=+this.value;save()">${opts(choices, Number(st[k]))}</select></label>`;
-  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>美式音标</span><select id="phonetics" onchange="st.prefs.phonetics=this.value;draw(false)">${opts([["explicit","展开 r · ər / ɜr"],["hook","带钩写法 · ɚ / ɝ"]],st.prefs.phonetics||"explicit")}</select></label><p class="small phon-sample" lang="en">pressure /${transcribe("pressure")}/　 surgery /${transcribe("surgery")}/</p><label class="spread wrap"><span>词组回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
+  return `<div class="study stack"><section class="card versionPanel"><div><h2>当前版本 V${APP_VERSION}</h2><p class="small" role="status" id="updateStatus"></p></div><button id="updateAction" onclick="manageUpdate()">检查更新</button></section>
+<section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>美式音标</span><select id="phonetics" onchange="st.prefs.phonetics=this.value;draw(false)">${opts([["explicit","展开 r · ər / ɜr"],["hook","带钩写法 · ɚ / ɝ"]],st.prefs.phonetics||"explicit")}</select></label><p class="small phon-sample" lang="en">pressure /${transcribe("pressure")}/　 surgery /${transcribe("surgery")}/</p><label class="spread wrap"><span>词组回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
 ${field(
   "每组词汇数量",
   "group",

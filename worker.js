@@ -1,5 +1,5 @@
-/* Bump CACHE_VERSION whenever any shipped file changes. */
-const CACHE_VERSION = "pages-v2.6.0";
+/* Bump together with APP_VERSION in desk.js for each release. */
+const CACHE_VERSION = "pages-v2.7.0";
 const CACHE_PREFIX = "xl-pages-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const BASE = new URL("./", self.location.href);
@@ -39,6 +39,11 @@ self.addEventListener("install", (event) => {
           if (!response.ok) {
             throw new Error("Precache failed: " + url + " (" + response.status + ")");
           }
+          if (url === new URL("desk.js", BASE).href) {
+            const script = await response.clone().text();
+            if (!script.includes('const APP_VERSION = "' + CACHE_VERSION.slice(7) + '";'))
+              throw Error("Release mismatch");
+          }
           await cache.put(url, response.clone());
         }),
       );
@@ -52,6 +57,12 @@ self.addEventListener("activate", (event) => {
     (async () => {
       for (const name of await caches.keys()) {
         if (name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME) {
+          // Keep the unchanged audio pack available across offline restarts.
+          const audio = await caches.match(SPEECH, {cacheName:name});
+          if (audio) {
+            const current = await caches.open(CACHE_NAME);
+            if (!await current.match(SPEECH)) await current.put(SPEECH, audio).catch(() => {});
+          }
           await caches.delete(name);
         }
       }
@@ -61,7 +72,8 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data === "SKIP_WAITING") self.skipWaiting();
+  if (event.data === "GET_VERSION") event.ports[0]?.postMessage(CACHE_VERSION.slice(7));
+  if (event.data === "SKIP_WAITING") event.waitUntil(self.skipWaiting());
 });
 
 function canonicalURL(url) {

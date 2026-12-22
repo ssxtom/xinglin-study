@@ -75,3 +75,10 @@
  .perword .spoken b{font-size:17px}
  .perword .spoken .ipa{font-size:16px}
 }
+
+.hero #versionChip{min-height:28px;border-radius:20px;color:#f5fff7;background:#0b4138bd;border:1px solid #ffffff54;font:600 12px/1.4 system-ui;padding:4px 10px;position:relative;font-variant-numeric:tabular-nums}
+#versionChip::before{content:"";position:absolute;inset:-9px -2px}
+#versionChip.available::after{content:"";width:8px;height:8px;border-radius:50%;background:#ffdf80}
+.versionPanel{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.versionPanel p{color:#526860;margin-top:3px}
+.versionPanel button{min-height:44px;white-space:nowrap}
