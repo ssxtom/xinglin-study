@@ -137,7 +137,7 @@ function modal(title, html) {
 function help() {
   modal(
     "如何使用杏林词记",
-    `<div class="stack"><b>每天从「开始学习」进入</b><p>先做到期复习，再分组看卡、填空、默写。每题均需作答，错题在后面重试。结束后再做当日混测。天数可手动切换，复习按实际日期计算。</p><b>怎样算掌握？</b><p>看卡和填空记为学习中。完整默写无提示答对记为独立答对，隔天再次答对才算稳定掌握。错题会在本轮重练，次日再测。稳定后间隔 3 天、7 天复习。</p><b>判分与原文</b><p>忽略大小写、常规标点和空格差异，连字符可替换为空格。词组接受已收录的合理变体，整句默认比对指定版本。翻译练习模式可自行核对，不能自动判断任意译文语义。校对项可在题库查看和修改。</p><p>揭晓答案后，点单词卡片听独立发音。慢速播放保留原音调。点「我的联想」可添加自己的记法。</p><p>共 247 道填空、43 条双语例句、24 条文章翻译和 5 条 2023 秋翻译。原文易错清单 20 条已关联，记忆提示为额外编写。资料仅用于英语练习。</p><b>保存与备份</b><p>学习记录会自动保存在当前浏览器或主屏幕 App 中，离线也能继续。打开「个人同步」生成或输入同步码，合并两边的记录。</p><p class="small">键盘快捷键：空格揭晓，回车提交或继续。</p></div>`,
+    `<div class="stack"><b>每天从「开始学习」进入</b><p>先做到期复习，再分组看卡、填空、默写。默写后只讲解实际错处，可重写完整词组或句子，也可选「稍后再练」。结束后再做当日混测。天数可手动切换，复习按实际日期计算。</p><b>怎样算掌握？</b><p>看卡和填空记为学习中。完整默写无提示答对记为独立答对，隔天再次答对才算稳定掌握。错题会在本轮重练，次日再测。稳定后间隔 3 天、7 天复习。</p><b>判分与原文</b><p>忽略大小写、常规标点和空格差异，连字符可替换为空格。词组接受已收录的合理变体，整句默认比对指定版本。翻译练习模式可自行核对，不能自动判断任意译文语义。校对项可在题库查看和修改。</p><p>揭晓答案后，点单词卡片听独立发音。慢速播放保留原音调。点「我的联想」可添加自己的记法。在首页选择 U1–U8，可分单元练习并查看效果。</p><p>共 247 道填空、43 条双语例句、24 条文章翻译和 5 条 2023 秋翻译。原文易错清单 20 条已关联，记忆提示为额外编写。资料仅用于英语练习。</p><b>保存与备份</b><p>学习记录会自动保存在当前浏览器或主屏幕 App 中，离线也能继续。打开「个人同步」生成或输入同步码，合并两边的记录。</p><p class="small">键盘快捷键：空格揭晓，回车提交或继续。</p></div>`,
   );
 }
 let srcURL;
@@ -353,7 +353,7 @@ function home() {
   return `${emptyProgress() ? '<div class="strip spread transfer"><span>已经在旧版学过？可导入旧版备份。</span>' + B("导入进度", "$(&quot;importer&quot;).click()", "plain") + "</div>" : ""}<div class="days">${days.map((us, j) => B(`<b>Day ${j + 1}</b><span>${j == 4 ? "全书总测" : "U" + us.join(" · U")}</span>`, `st.day=${j};draw()`, "day " + (j == d ? "active" : ""))).join("")}</div>
 <section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}</div><h1>${titles[d]}</h1><p>${d == 4 ? "20 个易错词组　·　5 道历年题　·　319 题总测" : `${ns[0]} 个词组　·　${ns[1]} 条例句　·　${ns[2]} 道翻译`}</p>
 ${B((i < 0 ? "查看学习统计" : ts[i].run ? "继续学习" : ts[i].mode == "review" ? "开始复习" : ts[i].mode == "exam" ? "开始检验" : "开始学习") + "", i < 0 ? "go('stats')" : `launch(${i})`, "light")}</section>
-${pilot()}${other.filter(k=>k!=="pilot").map((k) => resumeRow(k)).join("")}
+${pilot()}${other.filter(k=>k!==unitKey(picked())).map((k) => resumeRow(k)).join("")}
 <div class="grid"><section class="card"><div class="spread cardhead"><h2>今日任务</h2><small>${count(ts, (t) => !t.run && t.done == t.total)} / ${ts.length} 已完成</small></div>
 ${ts.map((t, j) => B(tile(t.i, t.style) + `<div class="grow"><b>${t.label}</b>${t.run ? " " + tag("继续") : ""}<small>${t.desc}</small></div><span class="small mut nowrap">${t.done} / ${t.total}</span>` + ic(!t.run && t.done == t.total ? "ok" : "next", 17), `launch(${j})`, "item")).join("")}
 <div class="strip row small">${ic("bulb", 18)}${i < 0 ? "本日计划已完成。明天再来复测。" : due().length ? "先复习到期的内容，再开始今天的新任务。" : "完整默写后，隔天再答对一次就算稳定掌握。"}</div>${estimate(all)}</section>
@@ -413,11 +413,11 @@ function start(k, xs, mode) {
       pilot:"Unit 1 · 回忆训练",custom: "自主练习",
       pair: "易混词辨析",
     }[k] ||
-    "Day " +
+    (/^pilot[2-8]$/.test(k) ? "Unit "+k.slice(-1)+" · 回忆训练" : "Day " +
       (st.day + 1) +
       " · " +
       ({ w: "词组背诵", s: "例句训练", t: "翻译专项", m: "综合检验" }[k[0]] ||
-        "练习");
+        "练习"));
   let h = {
     name,
     all: mode == "learn" ? xs : shuffle(xs),
@@ -452,7 +452,7 @@ function prepare(h) {
 }
 function clearStep(h) {
   h.since = Date.now();
-  h.style=(h.phase==='full'&&cur(h)?.k==='w'&&cur(h)?.u===1)?(st.prefs.mode==='rotate'?['write','say','listen'][Object.values(st.book2.events).filter(e=>e.kind==='grade'&&!e.o.gap).length%3]:st.prefs.mode||'write'):'write';
+  h.style=(h.phase==='full'&&cur(h)?.k==='w')?(st.prefs.mode==='rotate'?['write','say','listen'][Object.values(st.book2.events).filter(e=>e.kind==='grade'&&!e.o.gap).length%3]:st.prefs.mode||'write'):'write';
   h.reveal = false;
   h.feedback = null;
   h.hint = 0;
@@ -582,7 +582,7 @@ function gradeRecord(z,o,day){
     z.err = (z.err || 0) + 1;
     z.streak = 0;
     z.passed = false;
-    z.type = o.hint ? "提示或犹豫" : compare(o.input, o.goal).type;
+    z.type = o.hint ? "提示或犹豫" : wordRows(o).find(t=>t.type)?.type||compare(o.input, o.goal).type;
     z.input = o.input || "未作答";
     z.goal = o.goal;
     z.date = day;
@@ -636,9 +636,10 @@ function answer(skip = false) {
   h.draft = input;
   draw(false);
   $("advance").focus({ preventScroll: true });
-  $("advance").scrollIntoView({ block: "nearest" });
+  const focusFeedback=document.querySelector('.repairs')||$('advance')
+  focusFeedback.scrollIntoView({block:o.ok?'nearest':'start'});
 }
-function advance(self = false) {
+function advance(self = false, immediate = false) {
   let h = run(),
     o = h.feedback;
   if (!o) return;
@@ -651,9 +652,10 @@ function advance(self = false) {
   h.q.shift();
   if (!o.ok || o.hint) {
     if (!h.bad.includes(o.id)) h.bad.push(o.id);
-    h.q.splice(Math.min(3, h.q.length), 0, o.id);
+    h.q.splice(immediate ? 0 : Math.min(3, h.q.length), 0, o.id);
   }
   clearStep(h);
+  if(immediate&&o.style)h.style=o.style
   if (!h.q.length) {
     if (h.phase == "gap" && h.mode == "learn") {
       h.phase = "full";
@@ -717,7 +719,7 @@ function redo() {
 }
 function correction(o) {
   let x = D[o.id];
-  return `<details><summary class="spread"><span>${esc(x.c)}</span>${tag(o.hint ? "用过提示" : o.ok ? "正确" : "答错", o.ok && !o.hint ? "" : "rose")}</summary><div class="stack"><p>你的作答　${esc(o.input || "未作答")}</p><div class="en">${esc(o.goal)}</div>${!o.ok ? compare(o.input, o.goal).html : ""}${notes(x)}</div></details>`;
+  return `<details><summary class="spread"><span>${esc(x.c)}</span>${tag(o.hint ? "用过提示" : o.ok ? "正确" : "答错", o.ok && !o.hint ? "" : "rose")}</summary><div class="stack"><p>你的作答　${esc(o.input || "未作答")}</p>${reviewFeedback(o,x)}</div></details>`;
 }
 function report(h) {
   return `<div class="study stack"><div class="card center stack"><small>${esc(h.name)}　·　本轮完成</small><div class="big en">${h.score} / ${h.total}</div><p>${h.mode == "exam" ? "闭卷成绩" : h.mode == "gap" ? "填空首次独立答对" : "首次独立默写答对"}　${Math.round((100 * h.score) / h.total)}%　·　${h.bad.length} 项需巩固</p>${(100 * h.score) / h.total < st.pass ? '<div class="notice">低于设定的 ' + st.pass + "% 目标，建议再练本轮错题。</div>" : ""}<div class="tools" style="justify-content:center">${B("返回工作台", "exitRun()", "btn")}${h.bad.length ? B("重练薄弱项", "redo()", "outline") : ""}</div></div><div class="card"><h2 class="cardhead">逐题回顾</h2>${h.log
@@ -857,13 +859,14 @@ function pronunciation(x, txt = a(x), compact = false) {
     })
     .join("");
   let buttons = `<div class="tools listen">${soundButton(txt, multi ? "听整句" : "听词组", "normal", 1, "正常朗读")}${soundButton(txt, "慢速", "slow", 0.75, "慢速朗读")}<span class="accent">美式英语</span></div>`;
-  if(!multi&&!compact&&x.u===1&&!st.edit[x.id])return `<div class="voice">${buttons}<div class="tools">${parts.filter(w=>!material.hooks[w.toLowerCase()]).map(w=>soundButton(w,esc(w+' · '+(meaning[w.toLowerCase()]||'')+' /'+(IPA[w.toLowerCase()]||'')+'/'),'single')).join('')}</div></div>`
+  if(!multi&&!compact&&!st.edit[x.id])return `<div class="voice">${buttons}<div class="tools">${parts.filter(w=>!material.hooks[w.toLowerCase()]).map(w=>soundButton(w,esc(w+' · '+(meaning[w.toLowerCase()]||'')+' /'+(IPA[w.toLowerCase()]||'')+'/'),'single')).join('')}</div></div>`
   return `<div class="voice">${buttons}${multi || compact ? '<details class="perword"><summary>逐词音标与点读</summary>' : ""}<div class="segments">${each}</div>${multi || compact ? "</details>" : ""}</div>`;
 }
 function memo(x) {
   let personal = st.memos?.[x.id];
-  if(x.k==='w'&&x.u===1)return `${wordCards(x)}<div class="spread wrap"><small>${esc(personal||'')}</small>${!$('dlg').open?B("词组联想",`memoEdit(${x.id})`,"plain small"):''}</div>`
-  return `<section class="hint recall"><div class="spread"><div class="row small">${ic("bulb", 17)}<b>${x.k == "w" ? esc(x.method) + "记忆" : "回忆顺序"}</b></div>${!$("dlg").open ? B(personal ? "修改联想" : "＋ 我的联想", `memoEdit(${x.id})`, "plain small") : ""}</div><div>${esc(x.m)}</div>${personal ? '<div class="mine"><b>我的联想　</b>' + esc(personal) + "</div>" : ""}</section>`;
+  if(x.k==='w')return `${wordCards(x)}<div class="spread wrap"><small>${esc(personal||'')}</small>${!$('dlg').open?B("词组联想",`memoEdit(${x.id})`,"plain small"):''}</div>`
+  const hasTargets=tokens(a(x)).some(w=>targetWord(w))
+  return `${hasTargets?'<details><summary class="green small">句中目标词 · 点读与记忆</summary>'+wordCards(x)+'</details>':''}<section class="hint recall"><div class="spread"><div class="row small">${ic("bulb", 17)}<b>${"句意提示"}</b></div>${!$("dlg").open ? B(personal ? "修改联想" : "＋ 我的联想", `memoEdit(${x.id})`, "plain small") : ""}</div><div>${esc(x.m)}</div>${personal ? '<div class="mine"><b>我的联想　</b>' + esc(personal) + "</div>" : ""}</section>`;
 }
 function memoEdit(id) {
   stopVoice();
@@ -964,8 +967,8 @@ function study() {
     p = progress(h),
     sentence = x.k != "w",
     total = h.all.length;
-  let pilotMode=x.k==="w"&&x.u===1&&!exam;
-  let detail = `<div class="stack">${sentence ? chunks(x) : ""}${notes(x)}</div>`;
+  let pilotMode=x.k==="w"&&!exam;
+  let detail = see&&h.reveal&&`<div class="stack">${sentence ? chunks(x) : ""}${notes(x)}</div>`;
   return `<div class="study stack"><div class="spread">${B(ic("back", 16) + " 暂停并返回", "go('home')", "plain")}<small>${esc(h.name)}　${exam ? "已答" : "已完成"} ${p} / ${total}</small></div>${bar(p, total)}
  <section class="card stack"><div class="spread wrap"><div class="tools">${tag("U" + x.u + " · " + kind[x.k])}${tag(phaseName[h.phase], "blue")}${!exam && x.red ? tag("原文易错", "rose") : ""}${!exam && (o || h.reveal) ? sourceBtn(x) : "<small>p. " + x.p + "</small>"}</div>${exam ? "" : starBtn(x)}</div>
  ${
@@ -987,13 +990,13 @@ function study() {
        : `<div class="en ${sentence ? "" : "big center"}">${marked(x)}</div>${detail}<div class="spread">${B("还不熟", "rate(true)", "outline")}${B("记住了 " + "", "rate(false)", "btn")}</div>`
      : `
  ${gap ? `<div class="en">${marked(x, true)}</div>` : ""}
- <div><div class="spread cardhead"><small>${gap ? (focus(x).length > 1 ? "依次填入各空，用空格分隔" : "仅填写空缺部分") : sentence ? "默写完整英文句子" : "默写完整英文词组"}</small><span class="kbd">Enter ↵ ${o ? "继续" : "提交"}</span></div>
+ <div><div class="spread cardhead"><small>${gap ? (focus(x).length > 1 ? "依次填入各空，用空格分隔" : "仅填写空缺部分") : sentence ? "默写完整英文句子" : "默写完整英文词组"}</small><span class="kbd">Enter ↵ ${o ? (!gap&&(!o.ok||o.hint)?'重写':'继续') : '提交'}</span></div>
  <textarea class="answer" id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="${sentence && !gap ? 4 : 2}" placeholder="输入英文…" ${o ? "readonly" : ""} oninput="run().draft=this.value;save()">${esc(h.draft)}</textarea></div>
  ${
    o
      ? `<div class="row"><h2 class="${o.ok && !o.hint ? "green" : "red"}">${o.ok ? (o.hint ? "答对了，再独立试一次" : "回答正确") : "再练一次"}</h2>${o.ok && !o.hint ? "" : tag("本轮重测", "amber")}</div>
- ${o.ok ? "" : compare(o.input, goal).html+detailErrors(o)}<div><small>参考答案</small><div class="en">${marked(x)}</div></div>${detail}
- <div class="spread wrap">${!o.ok && st.flex && sentence && !gap ? B("已核对，译意正确", "advance(true)", "outline") : "<small>确认后记录本题</small>"}${B("继续 " + "", "advance()", "btn", 'id="advance"')}</div>`
+ ${reviewFeedback(o,x)}
+ <div class="spread wrap">${!o.ok && st.flex && sentence && !gap ? B("已核对，译意正确", "advance(true)", "outline") : "<small>确认后记录本题</small>"}${!gap&&(!o.ok||o.hint)?B("稍后再练","advance()","plain small")+B(sentence?"重写整句":"重写完整词组","advance(false,true)","btn",'id="advance"'):B("继续", "advance()", "btn", 'id="advance"')}</div>`
      : `
  ${
    hintUI(h,goal)
@@ -1024,7 +1027,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key == "Enter") {
     e.preventDefault();
     if (h.phase == "see") h.reveal ? rate(false) : reveal();
-    else if (h.feedback) advance();
+    else if (h.feedback) $('advance').click();
     else answer();
   }
 });
@@ -1076,7 +1079,7 @@ function filtered() {
         }[filt] ||
         filt == r(x).type) &&
       (!query ||
-        [x.c, x.q, a(x), x.u===1&&x.k==='w'?tokens(a(x)).map(w=>[st.wordNotes[w],...(material.hooks[w]||[])]).flat().join(' '):x.m, x.n, x.alt, st.memos?.[x.id]]
+        [x.c, x.q, a(x), x.k==='w'?tokens(a(x)).map(w=>[st.wordNotes[w],...(material.hooks[w]||[])]).flat().join(' '):x.m, x.n, x.alt, st.memos?.[x.id]]
           .join(" ")
           .toLowerCase()
           .includes(query.toLowerCase())),
@@ -1226,7 +1229,7 @@ function stats() {
 function settings() {
   const field = (label, k, choices) =>
     `<label class="spread wrap"><span>${label}</span><select onchange="st.${k}=+this.value;save()">${opts(choices, Number(st[k]))}</select></label>`;
-  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>Unit 1 回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
+  return `<div class="study stack"><section class="card stack"><h2>学习偏好</h2><label class="spread wrap"><span>词组回忆方式</span><select onchange="st.prefs.mode=this.value;save()">${opts([['write','看中文默写'],['say','先说再写'],['listen','听写'],['rotate','三种轮换']],st.prefs.mode||'write')}</select></label>
 ${field(
   "每组词汇数量",
   "group",

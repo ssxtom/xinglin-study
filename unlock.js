@@ -34,7 +34,7 @@ async function unpack(which, key) {
       const control=new AbortController()
       const timer=setTimeout(()=>control.abort(),which==="speech"?200000:60000)
       try{
-        const res=await fetch(appURL(which + (which==="library"?"-v2.bin":"-v1.bin")),{cache:"no-cache",signal:control.signal})
+        const res=await fetch(appURL(which + (which==="library"?"-v3.bin":"-v1.bin")),{cache:"no-cache",signal:control.signal})
         if(!res.ok)throw Error("asset-"+res.status)
         got=new Uint8Array(await res.arrayBuffer())
         break
@@ -137,7 +137,7 @@ async function unlock(keys) {
     await addScript(appURL("desk.js"));
     document.body.classList.remove("locked");
     findNode("gate")?.remove();
-    for (const name of ["journal.js","recall.js","sync.js","cloud.js"]) await addScript(appURL(name))
+    for (const name of ["journal.js","recall.js","feedback.js","sync.js","cloud.js"]) await addScript(appURL(name))
     await connect();
     // Wait for the offline worker to take control before downloading the
     // encrypted voice pack, so the first online unlock also caches it.
