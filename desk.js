@@ -198,6 +198,12 @@ function draw(scroll = true) {
     `<header class="spread"><div class="row">${B(ic("menu"), "menu()", "mob sq", 'aria-label="菜单"')}<h1>${names[view] || "专注练习"}</h1></div><div class="row mut small">${badge()}<span class="row hide">${ic("cal", 16)} ${new Date().toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "long" })}</span>${B(ic("help", 21), "help()", "sq", 'aria-label="使用说明" title="使用说明"')}</div></header>` +
     (view==="stats"?metrics():"") + (view==="wrong"?weakWords():"") + ({ home, stats, set: settings, pen: exams, run: study }[view] || library)();
   if (scroll) window.scrollTo(0, 0);
+  document.querySelectorAll(".gap-input").forEach(growField)
+  if(view==="run" && $("gap0") && !run().feedback){
+    const el=$("gap"+(run().activeField||0))||$("gap0")
+    el.focus({preventScroll:true})
+    el.setSelectionRange(el.value.length,el.value.length)
+  }
   if (view == "run" && $("ans")) {
     $("ans").focus({ preventScroll: true });
     $("ans").setSelectionRange($("ans").value.length, $("ans").value.length);
@@ -487,6 +493,7 @@ function clearStep(h) {
   h.feedback = null;
   h.hint = 0;
   h.draft = "";
+  delete h.fields; delete h.activeField;
   h.unsure = false;
 }
 function reveal() {
@@ -536,9 +543,7 @@ const tokens = (s) =>
   focus = (x) =>
     x.k == "w"
       ? [g(x)]
-      : x.focus.filter((z) => a(x).includes(z)).length
-        ? x.focus.filter((z) => a(x).includes(z))
-        : [a(x).split(" ").slice(0, 2).join(" ")],
+      : sentenceTargets(x),
   target = (x, gap) => (gap ? focus(x).join(" ") : a(x));
 function right(x, input, gap = false, exam = false) {
   let n = norm(input);
@@ -634,7 +639,11 @@ function answer(skip = false) {
   let h = run(),
     x = cur(h);
   if (!x || h.feedback || h.phase == "see") return;
-  let input = skip ? "" : $("ans").value.trim();
+  const fields = h.phase==="gap" && x.k!=="w" ? focus(x).map((goal,i)=>{
+    const input=skip?"":$("gap"+i).value.trim()
+    return {input,goal,ok:!!tokens(input).length&&cleanWord(input)===cleanWord(goal)}
+  }) : null
+  let input = fields ? fields.map(f=>f.input).join(" ").trim() : skip ? "" : $("ans").value.trim();
   if (!input && !skip) return toast("请输入英文，或选择「想不起来」");
   if (h.phase == "exam") {
     h.picks[x.id] = input;
@@ -651,7 +660,8 @@ function answer(skip = false) {
       gap,
       goal: target(x, gap),
       style:h.style||"write", level:h.hint||0, hint: !!h.hint || h.unsure,
-      ok: !!right(x, input, gap),
+      ...(fields?{fields}:{}),
+      ok: fields ? fields.every(f=>f.ok) : !!right(x, input, gap),
     };
   if (!gap && h.since) {
     let t = (Date.now() - h.since) / 1000;
@@ -666,7 +676,7 @@ function answer(skip = false) {
   h.draft = input;
   draw(false);
   $("advance").focus({ preventScroll: true });
-  const focusFeedback=document.querySelector('.repairs')||$('advance')
+  const focusFeedback=document.querySelector('.sentence-pair,.slot-review,.repairs')||$('advance')
   focusFeedback.scrollIntoView({block:o.ok?'nearest':'start'});
 }
 function advance(self = false, immediate = false) {
@@ -749,7 +759,7 @@ function redo() {
 }
 function correction(o) {
   let x = D[o.id];
-  return `<details><summary class="spread"><span>${esc(x.c)}</span>${tag(o.hint ? "用过提示" : o.ok ? "正确" : "答错", o.ok && !o.hint ? "" : "rose")}</summary><div class="stack"><p>你的作答　${esc(o.input || "未作答")}</p>${reviewFeedback(o,x)}</div></details>`;
+  return `<details><summary class="spread"><span>${esc(x.c)}</span>${tag(o.hint ? "用过提示" : o.ok ? "正确" : "答错", o.ok && !o.hint ? "" : "rose")}</summary><div class="stack">${!o.ok&&x.k!=="w"&&!o.gap?"":`<p>你的作答　${esc(o.input || "未作答")}</p>`}${reviewFeedback(o,x)}</div></details>`;
 }
 function report(h) {
   return `<div class="study stack"><div class="card center stack"><small>${esc(h.name)}　·　本轮完成</small><div class="big en">${h.score} / ${h.total}</div><p>${h.mode == "exam" ? "闭卷成绩" : h.mode == "gap" ? "填空首次独立答对" : "首次独立默写答对"}　${Math.round((100 * h.score) / h.total)}%　·　${h.bad.length} 项需巩固</p>${(100 * h.score) / h.total < st.pass ? '<div class="notice">低于设定的 ' + st.pass + "% 目标，建议再练本轮错题。</div>" : ""}<div class="tools" style="justify-content:center">${B("返回工作台", "exitRun()", "btn")}${h.bad.length ? B("重练薄弱项", "redo()", "outline") : ""}</div></div><div class="card"><h2 class="cardhead">逐题回顾</h2>${h.log
@@ -950,7 +960,7 @@ function context(x) {
   );
 }
 function notes(x) {
-  return `${pronunciation(x)}<div data-memo="${x.id}">${memo(x)}</div>${context(x)}${x.alt ? `<p class="small">${x.k == "w" ? "也接受" : "另一版本"}　${esc(x.alt)}</p>${pronunciation(x, x.alt, true)}` : ""}${x.n ? `<div class="notice">原文校对　${esc(x.n)}</div>` : ""}${st.edit[x.id] ? `<small>已自定义 · 初始答案　${esc(x.a)}</small>` : ""}`;
+  return `${x.annotation?`<p class="small">原文旁注　${esc(x.annotation)}</p>`:""}${pronunciation(x)}<div data-memo="${x.id}">${memo(x)}</div>${context(x)}${x.alt ? `<p class="small">${x.k == "w" ? "也接受" : "另一版本"}　${esc(x.alt)}</p>${pronunciation(x, x.alt, true)}` : ""}${x.n ? `<div class="notice">原文校对　${esc(x.n)}</div>` : ""}${st.edit[x.id] ? `<small>已自定义 · 初始答案　${esc(x.a)}</small>` : ""}`;
 }
 function marked(x, hide = false) {
   let str = esc(x.k == "w" && hide ? x.q : a(x));
@@ -993,6 +1003,40 @@ const starBtn = (x) =>
     "small " + (st.star[x.id] ? "amber" : ""),
     'id="fav' + x.id + '"',
   );
+function growField(el){
+  el.style.height="auto"
+  el.style.height=el.scrollHeight+"px"
+}
+function saveFields(){
+  const h=run()
+  h.fields=Array.from(document.querySelectorAll(".gap-input"),el=>({input:el.value}))
+  h.draft=h.fields.map(f=>f.input).join(" ")
+  save()
+}
+function sentenceTargets(x){
+  const text=a(x),hits=[]
+  for(const goal of x.focus){
+    const start=text.indexOf(goal)
+    if(start>=0&&!hits.some(h=>h.start<start+goal.length&&h.start+h.goal.length>start)) hits.push({goal,start})
+  }
+  return hits.length?hits.sort((a,b)=>a.start-b.start).map(h=>h.goal):[text.trim().split(/\s+/).slice(0,2).join(" ")]
+}
+function sentenceFields(h,x) {
+  const text=a(x), goals=focus(x)
+  const old=h.feedback?.fields||h.fields
+  let offset=0
+  const html=goals.map((g,i)=>{
+    const start=text.indexOf(g,offset)
+    if(start<0)throw Error("gap order")
+    const before=text.slice(offset,start)
+    offset=start+g.length
+    const f=h.feedback?.fields?.[i]
+    const val=old?.[i]?.input??(i===0?h.draft:"")
+    const n=tokens(g).length
+    return esc(before)+`<label class="gap-field ${f?f.ok?"slot-ok":"slot-bad":""}"><span>${i+1}${f?f.ok?" ✓":" ×":""}</span><textarea rows="1" class="gap-input" id="gap${i}" data-index="${i}" aria-label="第 ${i+1} 空" style="width:${Math.min(34,Math.max(12,g.length+4))}ch" placeholder="${n} 词" enterkeyhint="${i===goals.length-1?'done':'next'}" maxlength="500" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="run().activeField=${i}" oninput="growField(this);saveFields()" ${h.feedback?"readonly":""}>${esc(val)}</textarea></label>`
+  }).join("")+esc(text.slice(offset))
+  return `<div class="gap-prompt"><small>共 ${goals.length} 空 · 每空写完整内容${goals.length>1?"，回车进入下一空":""}</small><div class="en">${html}</div></div>`
+}
 function study() {
   let h = run();
   if (h.phase == "report") return report(h);
@@ -1027,9 +1071,9 @@ function study() {
        ? `<div class="center stack"><p>先试着回忆英文</p>${pilotMode?hintUI(h,a(x))+hintBtn(h):""}${B("显示答案　Space", "reveal()", "btn")}</div>`
        : `<div class="en ${sentence ? "" : "big center"}">${marked(x)}</div>${detail}<div class="spread">${B("还不熟", "rate(true)", "outline")}${B("记住了 " + "", "rate(false)", "btn")}</div>`
      : `
- ${gap ? `<div class="en">${marked(x, true)}</div>` : ""}
- <div><div class="spread cardhead"><small>${gap ? (focus(x).length > 1 ? "依次填入各空，用空格分隔" : "仅填写空缺部分") : sentence ? "默写完整英文句子" : "默写完整英文词组"}</small><span class="kbd">Enter ↵ ${o ? (!gap&&(!o.ok||o.hint)?'重写':'继续') : '提交'}</span></div>
- <textarea class="answer" id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="${sentence && !gap ? 4 : 2}" placeholder="输入英文…" ${o ? "readonly" : ""} oninput="run().draft=this.value;save()">${esc(h.draft)}</textarea></div>
+ ${o&&!o.ok&&sentence&&!gap ? "" : gap && sentence ? sentenceFields(h,x) : ` ${gap ? `<div class="en">${marked(x, true)}</div>` : ""}
+ <div><div class="spread cardhead"><small>${gap ? "仅填写空缺部分" : sentence ? "默写完整英文句子" : "默写完整英文词组"}</small><span class="kbd">Enter ↵ ${o ? (!gap&&(!o.ok||o.hint)?'重写':'继续') : '提交'}</span></div>
+ <textarea class="answer" id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="1000" rows="${sentence && !gap ? 4 : 2}" placeholder="输入英文…" ${o ? "readonly" : ""} oninput="run().draft=this.value;save()">${esc(h.draft)}</textarea></div>`}
  ${
    o
      ? `<div class="row"><h2 class="${o.ok && !o.hint ? "green" : "red"}">${o.ok ? (o.hint ? "答对了，再独立试一次" : "回答正确") : "再练一次"}</h2>${o.ok && !o.hint ? "" : tag("本轮重测", "amber")}</div>
@@ -1064,6 +1108,10 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key == "Enter") {
     e.preventDefault();
+    if(e.target.classList.contains("gap-input")&&!h.feedback){
+      const next=$("gap"+(Number(e.target.dataset.index)+1))
+      if(next){next.focus();return}
+    }
     if (h.phase == "see") h.reveal ? rate(false) : reveal();
     else if (h.feedback) $('advance').click();
     else answer();
@@ -1132,7 +1180,7 @@ function library() {
   ];
   if (view == "book")
     fs.push(["red", "易错清单"], ["pair", "易混词"], ["hi", "原文重点"]);
-  if (view == "lang") fs.push(["s", "例句"], ["t", "文章翻译"], ["e", "2023 秋"]);
+  if (view == "lang") fs.push(["hi","原文重点"],["s", "例句"], ["t", "文章翻译"], ["e", "2023 秋"]);
   if (view == "wrong")
     fs.push(
       ["again", "反复出错"],
@@ -1178,7 +1226,7 @@ function results() {
     .map(
       (
         x,
-      ) => `<details><summary class="spread"><div class="entrycn"><div class="tools"><span class="unit">原文 p. ${x.p}</span>${x.red ? tag("易错", "rose") : ""}${x.n ? tag("校对", "amber") : ""}${x.hi ? ' <span class="dot" style="background:#e6b344" title="原文重点"></span>' : ""}${view==="lang" ? tag(kind[x.k],x.k==="s"?"blue":x.k==="e"?"amber":"") : x.k==="e"?tag("2023 秋"):""}${st.star[x.id] ? ic("star", 15) : ""}</div>${esc(x.c)}</div><div class="row">${view == "wrong" ? tag(r(x).err + " 次", "rose") : state(x)}${ic("next", 16)}</div></summary><div class="stack">${x.q ? `<div class="mut">${esc(x.q)}</div>` : ""}<div class="en">${marked(x)}</div>${x.k == "w" ? "" : chunks(x)}${notes(x)}
+      ) => `<details><summary class="spread"><div class="entrycn"><div class="tools"><span class="unit">原文 p. ${x.p}</span>${x.red ? tag("易错", "rose") : ""}${x.hi ? tag("重点", "amber") : ""}${x.n ? tag("校对", "amber") : ""}${x.hi ? ' <span class="dot" style="background:#e6b344" title="原文重点"></span>' : ""}${view==="lang" ? tag(kind[x.k],x.k==="s"?"blue":x.k==="e"?"amber":"") : x.k==="e"?tag("2023 秋"):""}${st.star[x.id] ? ic("star", 15) : ""}</div>${esc(x.c)}</div><div class="row">${view == "wrong" ? tag(r(x).err + " 次", "rose") : state(x)}${ic("next", 16)}</div></summary><div class="stack">${x.q ? `<div class="mut">${esc(x.q)}</div>` : ""}<div class="en">${marked(x)}</div>${x.k == "w" ? "" : chunks(x)}${notes(x)}
 ${r(x).err ? `<div class="notice">最近一次薄弱项　${esc(r(x).type)} · ${fmt(r(x).date || r(x).last)}<br>${esc(r(x).input)}${r(x).goal ? "<br>目标　" + esc(r(x).goal) : ""}</div>` : ""}
 <div class="spread wrap"><small>${r(x).last ? "上次 " + fmt(r(x).last) + "　复习 " + fmt(r(x).due) : "尚未练习"}</small><div class="tools">${sourceBtn(x)}${starBtn(x)}${B("校对答案", `edit(${x.id})`, "small")}${startBtn("练这一题", "one" + x.id, [x], "learn", "outline")}</div></div></div></details>`,
     )

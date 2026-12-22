@@ -34,7 +34,7 @@ async function unpack(which, key) {
       const control=new AbortController()
       const timer=setTimeout(()=>control.abort(),which==="speech"?200000:60000)
       try{
-        const res=await fetch(appURL(which + (which==="library"?"-v3.bin":"-v1.bin")),{cache:"no-cache",signal:control.signal})
+        const res=await fetch(appURL(which + (which==="library"?"-v4.bin":"-v1.bin")),{cache:"no-cache",signal:control.signal})
         if(!res.ok)throw Error("asset-"+res.status)
         got=new Uint8Array(await res.arrayBuffer())
         break

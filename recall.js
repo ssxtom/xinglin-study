@@ -19,6 +19,7 @@ function align(input,goal){
  return rows
 }
 function wordRows(o){
+ if(o.fields)return o.fields.flatMap(f=>wordRows({...f,id:o.id,gap:true}))
  if(o.ok&&o.self)return []
  if(o.ok&&cleanWord(o.input)!==cleanWord(o.goal))return tokens(o.input).map(word=>({word,got:word,type:''}))
  const rows=align(o.ok?o.goal:o.input,closeAnswer(o))

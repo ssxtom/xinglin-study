@@ -1,5 +1,5 @@
 /* Bump CACHE_VERSION whenever any shipped file changes. */
-const CACHE_VERSION = "pages-v2.4.0";
+const CACHE_VERSION = "pages-v2.5.0";
 const CACHE_PREFIX = "xl-pages-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 const BASE = new URL("./", self.location.href);
@@ -20,7 +20,7 @@ const SHELL_FILES = [
   "apple-touch-icon.png",
   "icon-192.png",
   "icon-512.png",
-  "library-v3.bin",
+  "library-v4.bin",
 ];
 const SHELL_URLS = SHELL_FILES.map((file) => new URL(file, BASE).href);
 const SHELL_SET = new Set(SHELL_URLS);
