@@ -350,7 +350,7 @@ function home() {
     all = daily(),
     other = Object.keys(st.runs).filter((k) => !ts.some((t) => t.k == k)),
     ns = ts.filter((t) => t.mode == "learn").map((t) => t.xs.length);
-  return `${emptyProgress() ? '<div class="strip spread transfer"><span>已经在旧版学过？可导入旧版备份。</span>' + B("导入进度", "$(&quot;importer&quot;).click()", "plain") + "</div>" : ""}<div class="days">${days.map((us, j) => B(`<b>Day ${j + 1}</b><span>${j == 4 ? "全书总测" : "U" + us.join(" · U")}</span>`, `st.day=${j};draw()`, "day " + (j == d ? "active" : ""))).join("")}</div>
+  return `${!cloudCode ? '<div class="strip spread transfer"><span>在手机和电脑上接着学</span>' + B("连接个人进度", "syncInfo()", "outline") + "</div>" : ""}<div class="days">${days.map((us, j) => B(`<b>Day ${j + 1}</b><span>${j == 4 ? "全书总测" : "U" + us.join(" · U")}</span>`, `st.day=${j};draw()`, "day " + (j == d ? "active" : ""))).join("")}</div>
 <section class="hero">${art}<div class="label">${ic("leaf", 17)} 五天冲刺计划　/　DAY 0${d + 1}</div><h1>${titles[d]}</h1><p>${d == 4 ? "20 个易错词组　·　5 道历年题　·　319 题总测" : `${ns[0]} 个词组　·　${ns[1]} 条例句　·　${ns[2]} 道翻译`}</p>
 ${B((i < 0 ? "查看学习统计" : ts[i].run ? "继续学习" : ts[i].mode == "review" ? "开始复习" : ts[i].mode == "exam" ? "开始检验" : "开始学习") + "", i < 0 ? "go('stats')" : `launch(${i})`, "light")}</section>
 ${pilot()}${other.filter(k=>k!==unitKey(picked())).map((k) => resumeRow(k)).join("")}
@@ -1260,7 +1260,7 @@ ${field("整句判分", "flex", [
   [1, "翻译练习 · 允许自评"],
 ])}
 <p class="small">分组和上限用于新任务，长句每组 3 条。翻译练习接受题库已关联的译本，其他表达请自行对照。模拟考试始终按指定版本判分。</p>
-</section><section class="card stack"><div class="syncrow"><h2>安装与进度保存</h2>${badge()}</div><p>最近保存　<span id="cloudtime">${when(changed)}</span></p><p>先在两台旧设备各自备份。每台只取最终一份，合并后保留旧档。分组、学习日和未完成练习留在本机。</p><div class="tools">${B("个人同步与旧档","syncInfo()","btn")}${B("导出备份","backup()","outline")}${B("合并备份","$('importer').click()","outline")}</div></section>
+</section><section class="card stack"><div class="syncrow"><h2>安装与进度保存</h2>${badge()}</div><p>最近保存　<span id="cloudtime">${when(changed)}</span></p><p>已有同步码时，直接加入已有空间。分组、学习日和未完成练习留在本机。</p><div class="tools">${B("个人同步与旧档","syncInfo()","btn")}${B("导出备份","backup()","outline")}${B("合并备份","$('importer').click()","outline")}</div></section>
 <div class="card stack"><h2>发音与记忆</h2><p>揭晓答案后，点单词听美式读音，也可点「听词组」「听整句」或「慢速」。原题内置离线合成语音。自定义内容可能调用浏览器语音，未收录的单词不显示音标。</p><p>音标来自 CMUdict 转写和人工补充，ˈ 标主重音，ˌ 标次重音，ː 表示长音。美式音标 ɚ、ɝ 右上角的小钩表示卷舌音色。默认把小钩展开为 r，显示成 ər、ɜr。切换写法不会改变朗读。单词独读和句中连读会有差别，多音词请结合句子理解。谐音只用来联想词义，发音请以音标和词典为准。</p><details><summary>音标资料与许可</summary><p>部分词音参考 Cambridge Dictionary 的 <a href="https://dictionary.cambridge.org/us/pronunciation/english/surgery" target="_blank" rel="noopener">surgery</a>、<a href="https://dictionary.cambridge.org/us/pronunciation/english/worldwide" target="_blank" rel="noopener">worldwide</a>、 <a href="https://dictionary.cambridge.org/pronunciation/english/bilirubin" target="_blank" rel="noopener">bilirubin</a>、<a href="https://dictionary.cambridge.org/pronunciation/english/pathophysiology" target="_blank" rel="noopener">pathophysiology</a> 和 <a href="https://dictionary.cambridge.org/pronunciation/english/tuberculin" target="_blank" rel="noopener">tuberculin</a> 条目。</p><small style="white-space:pre-wrap">CMU Pronouncing Dictionary
 Copyright (C) 1993-2015 Carnegie Mellon University. All rights reserved.
 

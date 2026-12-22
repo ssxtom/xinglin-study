@@ -70,7 +70,7 @@ function ordered(book=st.book2){
  return Object.entries(book.events).sort(([i,a],[j,b])=>a.day-b.day||a.ts-b.ts||i.localeCompare(j))
 }
 function rebuild(book){ evidenceCache=null;
- const rec={},history=new Map(),heads={},pending={},done={},star={}
+ const rec={},history=new Map(),heads={},pending={},done={},star={},pastProgress=new Set()
  const row=h=>history.set([h.time??h.d,h.name,h.s,h.n,JSON.stringify(h.bad||[])].join('|'),h)
  function nominate(path,id,value,parents=[]){
   let p=heads[path]??={}
@@ -78,7 +78,12 @@ function rebuild(book){ evidenceCache=null;
   p[id]=value
  }
  for(const [id,old] of Object.entries(book.bases).sort(([a],[b])=>a.localeCompare(b))){
-  for(const [i,z] of Object.entries(old.rec))rec[i]=combineRecord(rec[i],z)
+  // Switching tabs, changing the day or editing settings changes the file hash, not the attempts.
+  const fingerprint=canonical([old.rec,old.history])
+  if(!pastProgress.has(fingerprint)){
+   for(const [i,z] of Object.entries(old.rec))rec[i]=combineRecord(rec[i],z)
+   pastProgress.add(fingerprint)
+  }
   for(const [i,v] of Object.entries(old.star))if(v)star[i]=true
   for(const [i,v] of Object.entries(old.done))done[i]=Math.max(done[i]||0,v)
   for(const k of ['edit','memos'])for(const [i,v] of Object.entries(old[k]||{}))if(v)nominate(k+'/'+i,id,v)

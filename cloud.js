@@ -87,6 +87,16 @@ async function exchange(code=cloudCode,join=false,create=false){
   if(join){localStorage.setItem(linkKey,code);cloudCode=code;sent=new Set();cursor=0}
   save()
   if(allKeys(delta).some(id=>!(id in st.book2.bases||id in st.book2.events))){
+   if(emptyProgress()&&!Object.keys(st.book2.events).length){
+    const legacy=Object.values(delta.bases)
+    const recent=s=>s.history.reduce((t,h)=>Math.max(t,Number(h.time)||0),0)
+    legacy.sort((a,b)=>recent(a)-recent(b))
+    if(legacy.length){
+     st.day=legacy[legacy.length-1].day
+     st.start=Math.min(st.start,...legacy.map(x=>x.start).filter(Number.isFinite))
+     st.times=Object.fromEntries(['w','s'].map(k=>[k,legacy.flatMap(x=>x.times?.[k]||[]).slice(-50)]))
+    }
+   }
    rebuild(union(st.book2,delta));save()
    if(storageFailed)throw Error('disk')
    if(view!=='run'&&!$('dlg').open&&!['TEXTAREA','INPUT'].includes(document.activeElement.tagName))draw(false)
@@ -109,10 +119,16 @@ async function exchange(code=cloudCode,join=false,create=false){
   }
   cloudAt=Date.now()
   showSync(Object.keys(conflicts).length?'同步完成 · 待选择':'已同步')
-  if(join)showPair()
+  if(join&&create)showPair()
+  else if(join){
+   $('dlg').close()
+   if(view!=='run')draw(false)
+   toast('已合并 '+Object.keys(st.rec).length+' 项学习记录')
+   if(Object.keys(conflicts).length)syncInfo()
+  }
  }catch(error){
   showSync(storageFailed?'本机存储不足':cloudCode?'待同步 · 已存本机':'暂时无法连接',true)
-  if(join&&cloudCode===code)showPair()
+  if(join&&cloudCode===code){if(create)showPair();else syncInfo()}
   if(join||$('syncStatus'))toast('连接未完成。保留本机记录，请稍后重试。')
  }finally{
   cloudBusy=false;settle()
@@ -157,7 +173,7 @@ function syncInfo(){
  modal('个人同步与备份',`<div class="stack">
  <div class="strip spread"><b id="syncStatus">${esc(statusText)}</b><small>${cloudAt?'上次同步 '+when(cloudAt):'本机 '+when(changed)}</small></div>
  ${conflictPanel()}
- ${cloudCode?`<p>同一同步码的设备共享学习记录。草稿、当前天数和每组数量留在本机。</p><div class="tools">${B('立即同步','exchange()','btn')}${B('查看同步码','showPair()','outline')}${B('断开','leaveSpace()','plain')}</div>`:`<div class="stack"><b>第一次连接</b><p>先在原版的两台设备上各自导出备份，等学习结束再迁移。新设备只需加入已有空间。</p>${B('第一台设备 · 生成同步码','pair(true)','btn')}<input class="pairInput" type="text" id="pairInput" placeholder="输入另一台设备的 8 组同步码" autocomplete="off" spellcheck="false" value="${esc(pendingPair)}">${B('加入已有空间','pair(false)','outline')}</div>`}
+ ${cloudCode?`<p>同一同步码的设备共享学习记录。草稿、当前天数和每组数量留在本机。</p><div class="tools">${B('立即同步','exchange()','btn')}${B('查看同步码','showPair()','outline')}${B('断开','leaveSpace()','plain')}</div>`:`<div class="stack"><b>连接个人进度</b><p>每台设备输入同一串个人同步码，已有进度会自动合并，无需再次导入旧档。题库访问码只用于解锁。</p><input class="pairInput" aria-label="个人同步码" type="password" id="pairInput" placeholder="输入 8 组个人同步码" autocomplete="off" spellcheck="false" value="${esc(pendingPair)}">${B('加入已有空间','pair(false)','btn')}<details><summary>还没有同步码？</summary><p>新空间与原空间独立，无法读取原来的云端记录。</p>${B('创建新空间并生成同步码','pair(true)','outline')}</details></div>`}
  <small>资料在本机解锁。同步时，学习记录先在本机加密再上传。同步码保存在此浏览器中，丢失后无法从云端找回。</small>
  <div class="sep"></div><b>本机备份</b><p>JSON 包含个人学习记录，请妥善保管。导入会合并，两份不同日期的同设备旧快照可能包含重叠计数，每台设备只导入最终一份。</p>
  <div class="tools">${B('导出完整进度','backup()','btn')}${B('合并备份',"$('dlg').close();$('importer').click()",'outline')}</div>
