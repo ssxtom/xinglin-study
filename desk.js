@@ -885,7 +885,11 @@ document.addEventListener(
 window.addEventListener("pagehide", stopVoice);
 const soundButton = (s, label, css = "", speed = 1, title = "播放") =>
   `<button type="button" data-speed="${speed}" data-sound="${esc(s)}" class="sound ${css}" aria-pressed="false" aria-label="${title} ${esc(s)}" title="${title} ${esc(s)}">${speaker}${label}</button>`;
+// Use the actual sentence as the key so alternate versions use their own glosses.
+const sentenceReadings=new Map(D.filter(x=>x.gloss).map(x=>[x.a,x]))
 function pronunciation(x, txt = a(x), compact = false) {
+  const reading=sentenceReadings.get(txt)
+
   let multi = x.k != "w",
     parts =
       txt
@@ -893,13 +897,14 @@ function pronunciation(x, txt = a(x), compact = false) {
         .replace(/[‐‑]/g, "-")
         .match(/[A-Za-z0-9]+(?:[-'][A-Za-z0-9]+)*/g) || [];
   let each = parts
-    .map((w) => {
+    .map((w,i) => {
       let k = w.toLowerCase(),
         ip = transcribe(k),
-        cn = Object.hasOwn(meaning, k) ? meaning[k] : "";
+        label = k==="patients" && /patients['’](?![a-z])/i.test(txt) ? w+"'" : w,
+        cn = reading?.gloss[i] || (Object.hasOwn(meaning,k) ? meaning[k] : "");
       return soundButton(
         k,
-        `<span class="spoken"><b lang="en">${esc(w)}</b>${cn && !multi ? '<span class="interpret">' + esc(cn) + "</span>" : ""}<span class="ipa" lang="en">${ip ? "/" + ip + "/" : "自定义词"}</span></span>`,
+        `<span class="spoken"><b lang="en">${esc(label)}</b><span class="ipa" lang="en">${ip ? "/" + esc(ip) + "/" : "自定义词"}</span>${cn?'<span class="interpret" lang="zh-CN">'+esc(cn)+'</span>':""}</span>`,
         "single",
         1,
         "单词发音",
@@ -908,7 +913,7 @@ function pronunciation(x, txt = a(x), compact = false) {
     .join("");
   let buttons = `<div class="tools listen">${soundButton(txt, multi ? "听整句" : "听词组", "normal", 1, "正常朗读")}${soundButton(txt, "慢速", "slow", 0.75, "慢速朗读")}<span class="accent">美式英语</span></div>`;
   if(!multi&&!compact&&!st.edit[x.id])return `<div class="voice">${buttons}<div class="tools">${parts.filter(w=>!material.hooks[w.toLowerCase()]).map(w=>soundButton(w,esc(w+' · '+(meaning[w.toLowerCase()]||'')+' /'+transcribe(w.toLowerCase())+'/'),'single')).join('')}</div></div>`
-  return `<div class="voice">${buttons}${multi || compact ? '<details class="perword"><summary>逐词音标与点读</summary>' : ""}<div class="segments">${each}</div>${multi || compact ? "</details>" : ""}</div>`;
+  return `<div class="voice">${buttons}${multi || compact ? '<details class="perword"><summary>逐词音标、释义与点读</summary>' : ""}<div class="segments">${each}</div>${multi || compact ? "</details>" : ""}</div>`;
 }
 function memo(x) {
   let personal = st.memos?.[x.id];
@@ -974,16 +979,9 @@ function marked(x, hide = false) {
   return str;
 }
 function chunks(x) {
-  let bits = a(x).split(
-      /(?<=,|;|:|\.)\s+|\s+(?=(?:that|which|when|and|to|in|for|with|but|of|is|are|on|has|by|as|can|should|requires|through|at|does|from)\s)/i,
-    ),
-    out = [];
-  for (let s of bits) {
-    if (out.length && out.at(-1).split(" ").length < 3)
-      out[out.length - 1] += " " + s;
-    else out.push(s);
-  }
-  return `<div class="chunks en">${out.map((s) => "<span>" + esc(s) + "</span>").join(" ")}</div>`;
+  const text=a(x)
+  const groups=sentenceReadings.get(text)?.groups||[text]
+  return `<div class="chunks en">${groups.map(group=>"<span>"+esc(group)+"</span>").join(" ")}</div>`
 }
 function star(id) {
   st.star[id] = !st.star[id];
@@ -1032,8 +1030,7 @@ function sentenceFields(h,x) {
     offset=start+g.length
     const f=h.feedback?.fields?.[i]
     const val=old?.[i]?.input??(i===0?h.draft:"")
-    const n=tokens(g).length
-    return esc(before)+`<label class="gap-field ${f?f.ok?"slot-ok":"slot-bad":""}"><span>${i+1}${f?f.ok?" ✓":" ×":""}</span><textarea rows="1" class="gap-input" id="gap${i}" data-index="${i}" aria-label="第 ${i+1} 空" style="width:${Math.min(34,Math.max(12,g.length+4))}ch" placeholder="${n} 词" enterkeyhint="${i===goals.length-1?'done':'next'}" maxlength="500" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="run().activeField=${i}" oninput="growField(this);saveFields()" ${h.feedback?"readonly":""}>${esc(val)}</textarea></label>`
+    return esc(before)+`<label class="gap-field ${f?f.ok?"slot-ok":"slot-bad":""}"><span>${i+1}${f?f.ok?" ✓":" ×":""}</span><textarea rows="1" class="gap-input" id="gap${i}" data-index="${i}" aria-label="第 ${i+1} 空" enterkeyhint="${i===goals.length-1?'done':'next'}" maxlength="500" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" onfocus="run().activeField=${i}" oninput="growField(this);saveFields()" ${h.feedback?"readonly":""}>${esc(val)}</textarea></label>`
   }).join("")+esc(text.slice(offset))
   return `<div class="gap-prompt"><small>共 ${goals.length} 空 · 每空写完整内容${goals.length>1?"，回车进入下一空":""}</small><div class="en">${html}</div></div>`
 }
